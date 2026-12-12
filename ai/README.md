@@ -47,7 +47,8 @@ mind.
 - Beliefs have confidence and can be revised by evidence; they are not facts.
 - Discovery compares observations only with baselines supplied by the world; it does not grant citizens access to hidden engine state. Hypotheses can gain or lose confidence as evidence arrives.
 - Social trust is personal and directional: each citizen stores their own estimate. Trust changes how strongly testimony is considered; it does not make a speaker automatically correct.
-- Memory capacity is bounded to keep resource use predictable. Consolidated themes are summaries of tagged episodes, not facts; the original episodes remain available.\n- Learning is explicit and testable. The action-outcome estimate is a simple
+- Memory capacity is bounded to keep resource use predictable. Consolidated themes are summaries of tagged episodes, not facts; the original episodes remain available.
+- Learning is explicit and testable. The action-outcome estimate is a simple
   running average, not a neural network or human-like learning system.
 - Self-model and metacognition are simplified computational representations.
   Decision confidence is a score-gap heuristic, not a calibrated probability or
