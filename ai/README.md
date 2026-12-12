@@ -1,34 +1,54 @@
-# AI Architecture
+# Individual Intelligence Architecture
 
-This package contains the individual intelligence systems for THE SIMULATION.
+This package is the first milestone of THE SIMULATION's citizen AI. It is a
+lightweight, inspectable agent architecture built with the Python standard
+library. It is not a conscious being and does not claim to reproduce a human
+mind.
 
-## Design decisions
+## Cognitive cycle
 
-- The first world generation is planned to contain eight adult founders arranged
-  into four established couples.
-- Relationships are part of the simulation state; they are not inferred from
-  personality alone.
-- Having children is not automatic. Family growth will depend on individual
-  choices, relationships, health, resources, age and world rules.
-- Each citizen has their own personality, needs, goals and memory.
-- Decisions are made locally by a lightweight, explainable hybrid system.
-- Learning will be introduced gradually through recorded outcomes and
-  measurable changes in preferences. Agents do not have consciousness.
+1. **Perceive:** receive a world event through `PerceivedEvent`.
+2. **Update internal state:** event tags can affect temporary emotional values.
+3. **Remember:** store an experience in a bounded personal memory.
+4. **Motivate:** needs and self-authored goals contribute to priorities.
+5. **Decide:** score only the actions the world says are currently available.
+6. **Act:** the world engine will execute the selected action (not this package).
+7. **Learn/adapt:** record outcomes and revise explicit beliefs using evidence.
 
-## Current modules
+## Modules
 
-| Module | Responsibility |
-|---|---|
-| `models.py` | Shared data structures |
-| `needs.py` | Need urgency and time-based changes |
-| `memory.py` | Bounded personal memory and recall |
-| `decision.py` | Explainable action scoring and selection |
-| `agent.py` | Individual citizen behaviour |
+- `models.py`: validated data models for needs, personality, emotions, beliefs,
+  goals, memories, perceived events, available actions and decisions.
+- `memory.py`: bounded storage plus relevance-aware retrieval.
+- `decision.py`: transparent scoring with need, goal, personality, emotion and
+  relevant-memory contributions; returns alternatives and reasons.
+- `agent.py`: composes the cognitive cycle for one citizen.
+- `needs.py`: simple time-based need dynamics.
 
-## First milestone
+## Important design boundaries
 
-Create one citizen, give them needs and goals, provide a set of actions that
-the world makes available, and inspect why the decision system selects one.
+- The world, not the agent, defines which actions are possible. An agent cannot
+  invent resources, teleport, or perform actions unavailable in its situation.
+- Personality is a tendency, not a hard-coded destiny.
+- Emotions are temporary state variables, not proof of subjective experience.
+- Beliefs have confidence and can be revised by evidence; they are not facts.
+- Memory capacity is bounded to keep resource use predictable.
+- Learning is explicit and testable. Merely storing an event is not described as
+  learning.
+- Randomness is not used in the first decision model, making tests reproducible.
 
-No external AI service or machine-learning framework is required for this
-first milestone. The package uses Python's standard library.
+## Run tests
+
+From the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Current limitations
+
+This is a strong prototype foundation, not a finished human-level AI. It does
+not yet include autonomous goal generation, social/relationship cognition,
+language understanding, long-term memory consolidation, a calibrated learning
+model, genetics, or the world-action executor. Those require separate designs
+and tests before citizens can populate a functioning society.
