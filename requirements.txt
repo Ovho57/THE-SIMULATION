@@ -1,0 +1,2 @@
+# Core simulation uses the Python standard library.
+# Pygame will be added when the visualization milestone begins.
