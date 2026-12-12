@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from ai.decision import choose_action
 from ai.discovery import DiscoveryMind
+from ai.development import DevelopmentExperience, DevelopmentMind
 from ai.memory import MemoryStore
 from ai.consolidation import MemoryConsolidator
 from ai.social import SocialMind
@@ -28,11 +29,16 @@ class CitizenAgent:
     social: SocialMind=field(default_factory=SocialMind)
     self_model: SelfModel=field(default_factory=SelfModel)
     metacognition: Metacognition=field(default_factory=Metacognition)
+    development: DevelopmentMind|None=None
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
         if not self.name.strip(): raise ValueError("Citizen name cannot be empty.")
         if self.age<0: raise ValueError("Age cannot be negative.")
+        if self.development is None:
+            self.development = DevelopmentMind(float(self.age))
+        elif self.development.age_years < 0:
+            raise ValueError("Development age cannot be negative.")
         if self.self_model.identity_statement == "I am a person learning about the world.":
             self.self_model.identity_statement = f"I am {self.name}, a person learning about the world."
 
@@ -66,6 +72,13 @@ class CitizenAgent:
     def remember(self,description: str,tags: tuple[str,...]=(),
                  emotional_weight: float=0.0,world_time: int=0,outcome: str="observed"):
         self.memory.remember(MemoryEntry(description,tags,emotional_weight,world_time,outcome))
+
+    def advance_development(self, years_elapsed: float,
+                            experiences: tuple[DevelopmentExperience, ...] = ()):
+        """Advance age and learning explicitly; the world controls elapsed time."""
+        records = self.development.advance(years_elapsed, experiences)
+        self.age = int(self.development.age_years)
+        return records
 
     def consolidate_memories(self):
         """Compress recurring or highly significant episodes into personal themes."""
@@ -222,4 +235,5 @@ class CitizenAgent:
                 "discovery":self.discovery.status(),
                 "relationships":self.social.status(),
                 "self_model":self.self_model.status(),
-                "metacognition":self.metacognition.status()}
+                "metacognition":self.metacognition.status(),
+                "development":self.development.status()}
