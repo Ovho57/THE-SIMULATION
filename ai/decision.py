@@ -38,7 +38,6 @@ def score_action(
             reasons.append(f"fits personality trait: {trait_name}")
 
     risk_penalty = action.risk * personality.caution * 15.0
-    energy_penalty = action.energy_cost * needs.urgency_from_energy if False else 0.0
     score -= risk_penalty
     score -= action.energy_cost * 5.0
 
