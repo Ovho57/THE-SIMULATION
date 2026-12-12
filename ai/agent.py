@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from ai.decision import choose_action
 from ai.memory import MemoryStore
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
-                       MemoryEntry, NeedState, PerceivedEvent, Personality)
+                       MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
 
 
 @dataclass
@@ -17,6 +17,7 @@ class CitizenAgent:
     goals: list[Goal]=field(default_factory=list)
     beliefs: dict[str,Belief]=field(default_factory=dict)
     memory: MemoryStore=field(default_factory=MemoryStore)
+    action_experience: dict[str,tuple[int,float]]=field(default_factory=dict)
     last_decision: Decision|None=None
 
     def __post_init__(self):
@@ -38,21 +39,43 @@ class CitizenAgent:
                  emotional_weight: float=0.0,world_time: int=0,outcome: str="observed"):
         self.memory.remember(MemoryEntry(description,tags,emotional_weight,world_time,outcome))
 
+    def refresh_need_goals(self):
+        """Create/update short-term goals for neglected needs; retire them when satisfied."""
+        for need in NeedType:
+            description=f"Improve {need.value} satisfaction"
+            tag=f"need:{need.value}"
+            satisfaction=self.needs.satisfaction(need)
+            existing=next((g for g in self.goals if g.description==description),None)
+            if satisfaction <= 45:
+                priority=max(.1,min(1.0,(100-satisfaction)/100))
+                replacement=Goal(description,(tag,),priority)
+                if existing is None:
+                    self.goals.append(replacement)
+                else:
+                    self.goals[self.goals.index(existing)]=replacement
+            elif satisfaction >= 70 and existing is not None:
+                self.goals.remove(existing)
+
     def decide(self,available_actions: list[ActionOption]) -> Decision:
-        """Choose among actions supplied by the world, never invent capabilities."""
+        """Choose among world-supplied actions using needs, goals, memory and learned outcomes."""
+        self.refresh_need_goals()
         relevant_tags=set()
         for action in available_actions: relevant_tags.update(action.memory_tags)
         memories=tuple(self.memory.relevant(relevant_tags,limit=5))
+        learned={name:average for name,(count,average) in self.action_experience.items() if count}
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
-                                         tuple(self.goals),self.emotions,memories)
+                                         tuple(self.goals),self.emotions,memories,learned)
         return self.last_decision
 
     def record_outcome(self,action_name: str,outcome: str,world_time: int=0,
                        emotional_weight: float=0.0,tags: tuple[str,...]=()):
-        """Store consequences and adjust temporary affect; this is bounded adaptation."""
+        """Store consequences and update a bounded running estimate for this action."""
         self.remember(f"Attempted {action_name}: {outcome}",
                       tuple(set(tags)|{"action",action_name.lower().replace(" ","_")}),
                       emotional_weight,world_time,"outcome")
+        count,average=self.action_experience.get(action_name,(0,0.0))
+        new_count=count+1
+        self.action_experience[action_name]=(new_count,average+(emotional_weight-average)/new_count)
         if emotional_weight>0:
             self.emotions.adjust(happiness=.04*emotional_weight,confidence=.03*emotional_weight)
         elif emotional_weight<0:
@@ -76,4 +99,6 @@ class CitizenAgent:
                             ("happiness","stress","fear","sadness","confidence")},
                 "goals":[g.description for g in self.goals],
                 "beliefs":{k:round(v.confidence,3) for k,v in self.beliefs.items()},
+                "learned_actions":{k:{"attempts":v[0],"average_outcome":round(v[1],3)}
+                                   for k,v in self.action_experience.items()},
                 "memory_count":len(self.memory)}
