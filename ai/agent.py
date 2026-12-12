@@ -106,7 +106,7 @@ class CitizenAgent:
         self.self_model.update_competence(action_name, outcome_score)
         confidence=self._decision_confidence()
         lesson=f"The outcome of {action_name} was {outcome}; consider this when choosing next time."
-        self.metacognition.reflect(action_name, outcome, lesson, confidence)
+        self.metacognition.reflect(action_name, outcome, lesson, confidence, outcome_score)
         self.self_model.add_note(f"I tried {action_name}: {outcome}")
         if emotional_weight>0:
             self.emotions.adjust(happiness=.04*emotional_weight,confidence=.03*emotional_weight)
