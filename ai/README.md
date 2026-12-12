@@ -18,6 +18,8 @@ mind.
    and explicit beliefs can be revised using evidence.
 8. **Social exchange:** interactions update each citizen's separate relationship
    model; claims from other citizens are considered with a trust-based evidence weight.
+9. **Consolidate:** recurring or highly significant episodes can be grouped into
+  personal memory themes without deleting the original episodes.
 10. **Self-reflection:** outcomes update a citizen's self-estimated competence and
    reflection record, allowing lessons from experience to influence later choices.
 
