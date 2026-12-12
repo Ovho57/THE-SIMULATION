@@ -16,6 +16,8 @@ mind.
 6. **Act:** the world engine will execute the selected action (not this package).
 7. **Learn/adapt:** action outcomes update a running personal success estimate,
    and explicit beliefs can be revised using evidence.
+8. **Social exchange:** interactions update each citizen's separate relationship
+   model; claims from other citizens are considered with a trust-based evidence weight.
 
 ## Modules
 
@@ -27,6 +29,7 @@ mind.
   reasons.
 - `agent.py`: composes the cognitive cycle for one citizen.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
+- `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
 - `needs.py`: simple time-based need dynamics.
 
 ## Important design boundaries
@@ -37,6 +40,7 @@ mind.
 - Emotions are temporary state variables, not proof of subjective experience.
 - Beliefs have confidence and can be revised by evidence; they are not facts.
 - Discovery compares observations only with baselines supplied by the world; it does not grant citizens access to hidden engine state. Hypotheses can gain or lose confidence as evidence arrives.
+- Social trust is personal and directional: each citizen stores their own estimate. Trust changes how strongly testimony is considered; it does not make a speaker automatically correct.
 - Memory capacity is bounded to keep resource use predictable.
 - Learning is explicit and testable. The action-outcome estimate is a simple
   running average, not a neural network or human-like learning system.
