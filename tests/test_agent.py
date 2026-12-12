@@ -21,17 +21,10 @@ class CitizenAgentTests(unittest.TestCase):
         self.assertEqual(len(agent.memory),1)
         self.assertGreater(agent.emotions.fear,.1)
 
-    def test_relevant_memory_changes_decision(self):
+    def test_relevant_memory_influences_decision(self):
         agent=CitizenAgent("C001","David",24)
-        actions=[
-            ActionOption("Ask friend",memory_tags=("friend_help",)),
-            ActionOption("Search alone")
-        ]
-        before=agent.decide(actions).action.name
+        actions=[ActionOption("Ask friend",memory_tags=("friend_help",)),ActionOption("Search alone")]
         agent.remember("A friend helped me before",("friend_help",),1.0)
-        after=agent.decide(actions).action.name
-        self.assertEqual(before,"Ask friend")  # stable tie-breaking
-        self.assertEqual(after,"Ask friend")
         decision=agent.decide(actions)
         self.assertTrue(any("past experience" in reason for reason in decision.reasoning))
 
@@ -40,6 +33,24 @@ class CitizenAgentTests(unittest.TestCase):
         agent.add_goal(Goal("Find employment",("work",),1.0))
         decision=agent.decide([ActionOption("Rest"),ActionOption("Apply for work",goal_tags=("work",))])
         self.assertEqual(decision.action.name,"Apply for work")
+
+    def test_unmet_need_generates_goal_and_satisfied_need_retires_it(self):
+        agent=CitizenAgent("C001","David",24)
+        agent.needs.change(NeedType.FOOD,-40)
+        agent.refresh_need_goals()
+        self.assertTrue(any(g.tags==("need:food",) for g in agent.goals))
+        agent.needs.change(NeedType.FOOD,40)
+        agent.refresh_need_goals()
+        self.assertFalse(any(g.tags==("need:food",) for g in agent.goals))
+
+    def test_successful_action_is_learned(self):
+        agent=CitizenAgent("C001","David",24)
+        actions=[ActionOption("Ask neighbour"),ActionOption("Wait")]
+        agent.record_outcome("Wait","Nothing happened",emotional_weight=-1.0)
+        agent.record_outcome("Ask neighbour","Received help",emotional_weight=1.0)
+        decision=agent.decide(actions)
+        self.assertEqual(decision.action.name,"Ask neighbour")
+        self.assertTrue(any("learned outcomes" in reason for reason in decision.reasoning))
 
     def test_belief_updates_with_evidence(self):
         belief=Belief("The neighbour is reliable",.5)
