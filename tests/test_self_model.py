@@ -1,5 +1,5 @@
 import unittest
-from ai import CitizenAgent, Metacognition, SelfModel
+from ai import ActionOption, CitizenAgent, Metacognition, SelfModel
 
 
 class SelfModelTests(unittest.TestCase):
@@ -29,7 +29,7 @@ class SelfModelTests(unittest.TestCase):
 
     def test_agent_integrates_reflection_and_self_model(self):
         citizen = CitizenAgent("C101", "Ama", 25)
-        citizen.decide([])
+        citizen.decide([ActionOption("Wait")])
         citizen.record_outcome("Wait", "Nothing improved", emotional_weight=-0.5)
         self.assertIn("Wait", citizen.self_model.competence)
         self.assertEqual(len(citizen.metacognition.reflections), 1)
