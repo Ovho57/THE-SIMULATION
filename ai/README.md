@@ -18,14 +18,15 @@ mind.
    and explicit beliefs can be revised using evidence.
 8. **Social exchange:** interactions update each citizen's separate relationship
    model; claims from other citizens are considered with a trust-based evidence weight.
-9. **Self-reflection:** outcomes update a citizen's self-estimated competence and
+10. **Self-reflection:** outcomes update a citizen's self-estimated competence and
    reflection record, allowing lessons from experience to influence later choices.
 
 ## Modules
 
 - `models.py`: validated data models for needs, personality, emotions, beliefs,
   goals, memories, perceived events, available actions and decisions.
-- `memory.py`: bounded storage plus relevance-aware retrieval.
+- `memory.py`: bounded episodic storage plus relevance-aware retrieval.
+- `consolidation.py`: explainable themes formed from repeated or highly significant personal episodes.
 - `decision.py`: transparent scoring with need, goal, personality, emotion,
   relevant-memory and learned-action contributions; returns alternatives and
   reasons.
@@ -44,8 +45,7 @@ mind.
 - Beliefs have confidence and can be revised by evidence; they are not facts.
 - Discovery compares observations only with baselines supplied by the world; it does not grant citizens access to hidden engine state. Hypotheses can gain or lose confidence as evidence arrives.
 - Social trust is personal and directional: each citizen stores their own estimate. Trust changes how strongly testimony is considered; it does not make a speaker automatically correct.
-- Memory capacity is bounded to keep resource use predictable.
-- Learning is explicit and testable. The action-outcome estimate is a simple
+- Memory capacity is bounded to keep resource use predictable. Consolidated themes are summaries of tagged episodes, not facts; the original episodes remain available.\n- Learning is explicit and testable. The action-outcome estimate is a simple
   running average, not a neural network or human-like learning system.
 - Self-model and metacognition are simplified computational representations.
   Decision confidence is a score-gap heuristic, not a calibrated probability or
@@ -68,6 +68,6 @@ python -m unittest discover -s tests -v
 
 This is a stronger prototype foundation, not a finished human-level AI. It
 still lacks social/relationship cognition, language understanding, nuanced
-long-term planning, memory consolidation, calibrated learning, genetics,
+long-term planning, natural-language understanding, childhood development, calibrated learning, genetics,
 world-action execution, and integration with a functioning society. These
 require separate designs and tests before citizens can populate the world.
