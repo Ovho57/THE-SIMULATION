@@ -20,7 +20,6 @@ This package contains the individual intelligence systems for THE SIMULATION.
 | Module | Responsibility |
 |---|---|
 | `models.py` | Shared data structures |
-| `personality.py` | Reserved for future personality development |
 | `needs.py` | Need urgency and time-based changes |
 | `memory.py` | Bounded personal memory and recall |
 | `decision.py` | Explainable action scoring and selection |
