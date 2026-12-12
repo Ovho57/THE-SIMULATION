@@ -4,7 +4,8 @@ from ai.models import ActionOption, Decision, Goal, NeedState, Personality, Emot
 
 def score_action(action: ActionOption, needs: NeedState, personality: Personality,
                  goals: tuple[Goal,...], emotions: EmotionState|None=None,
-                 memories: tuple[MemoryEntry,...]=()) -> tuple[float,tuple[str,...]]:
+                 memories: tuple[MemoryEntry,...]=(),
+                 action_experience: dict[str,float]|None=None) -> tuple[float,tuple[str,...]]:
     score=0.0
     reasons=[]
     for need,relief in action.need_relief.items():
@@ -25,15 +26,12 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
         score+=contribution
         if contribution>2: reasons.append("social interaction suits this citizen")
     if emotions:
-        # Emotional state changes risk tolerance rather than adding the same
-        # constant to every candidate (which would not affect the ranking).
         risk_sensitivity=personality.caution*12.0+emotions.fear*8.0+emotions.stress*4.0
         risk_penalty=action.risk*risk_sensitivity
         score-=risk_penalty
         if risk_penalty: reasons.append("risk considered alongside fear and stress")
         if action.social:
-            social_readiness=(emotions.confidence-emotions.sadness)*2.0
-            score+=social_readiness
+            score+=(emotions.confidence-emotions.sadness)*2.0
             reasons.append("current emotional state considered for social action")
     else:
         score-=action.risk*personality.caution*12.0
@@ -49,16 +47,21 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
             score+=memory.emotional_weight*3.0
             reasons.append("relevant past experience influenced this choice")
             break
+    if action_experience and action.name in action_experience:
+        learned_value=action_experience[action.name]
+        score+=learned_value*8.0
+        reasons.append("learned outcomes of this action influenced this choice")
     return score,tuple(reasons)
 
 
 def choose_action(actions: list[ActionOption], needs: NeedState, personality: Personality,
                   goals: tuple[Goal,...]=(), emotions: EmotionState|None=None,
-                  memories: tuple[MemoryEntry,...]=()) -> Decision:
+                  memories: tuple[MemoryEntry,...]=(),
+                  action_experience: dict[str,float]|None=None) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
-        score,reasons=score_action(action,needs,personality,goals,emotions,memories)
+        score,reasons=score_action(action,needs,personality,goals,emotions,memories,action_experience)
         ranked.append((score,index,action,reasons))
     ranked.sort(key=lambda item:(item[0],-item[1]),reverse=True)
     best=ranked[0]
