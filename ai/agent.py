@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from ai.decision import choose_action
 from ai.discovery import DiscoveryMind
 from ai.memory import MemoryStore
+from ai.social import SocialMind
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
 
@@ -21,6 +22,7 @@ class CitizenAgent:
     action_experience: dict[str,tuple[int,float]]=field(default_factory=dict)
     last_decision: Decision|None=None
     discovery: DiscoveryMind=field(default_factory=DiscoveryMind)
+    social: SocialMind=field(default_factory=SocialMind)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -100,6 +102,47 @@ class CitizenAgent:
         elif emotional_weight<0:
             self.emotions.adjust(stress=.04*abs(emotional_weight),confidence=-.02*abs(emotional_weight))
 
+    def interact_with(self, other: "CitizenAgent", quality: float,
+                      topic: str, world_time: int = 0):
+        """Record one interaction in both citizens' separate relationship models."""
+        if other.citizen_id == self.citizen_id:
+            raise ValueError("A citizen cannot form a relationship with itself.")
+        if not topic.strip():
+            raise ValueError("Interaction topic cannot be empty.")
+        self.social.record_interaction(other.citizen_id, quality, world_time)
+        other.social.record_interaction(self.citizen_id, quality, world_time)
+        self.remember(
+            f"Interacted with {other.name} about {topic}",
+            ("social", "interaction"),
+            quality * 0.25,
+            world_time,
+        )
+        other.remember(
+            f"Interacted with {self.name} about {topic}",
+            ("social", "interaction"),
+            quality * 0.25,
+            world_time,
+        )
+
+    def hear_hypothesis(self, speaker: "CitizenAgent", proposition: str,
+                        evidence_strength: float):
+        """Consider another citizen's claim through the listener's trust estimate."""
+        if speaker.citizen_id == self.citizen_id:
+            raise ValueError("A citizen cannot hear testimony from itself.")
+        if proposition not in speaker.discovery.hypotheses:
+            raise ValueError("The speaker has not proposed this hypothesis.")
+        weighted = self.social.weigh_testimony(
+            speaker.citizen_id, evidence_strength
+        )
+        self.evaluate_hypothesis(proposition, weighted)
+        self.remember(
+            f"Heard {speaker.name}'s view: {proposition}",
+            ("social", "testimony", "hypothesis"),
+            weighted * 0.25,
+            outcome="testimony",
+        )
+        return weighted
+
     def propose_hypothesis(self, proposition: str, confidence: float = 0.5):
         return self.discovery.add_hypothesis(proposition, confidence)
 
@@ -127,4 +170,5 @@ class CitizenAgent:
                 "learned_actions":{k:{"attempts":v[0],"average_outcome":round(v[1],3)}
                                    for k,v in self.action_experience.items()},
                 "memory_count":len(self.memory),
-                "discovery":self.discovery.status()}
+                "discovery":self.discovery.status(),
+                "relationships":self.social.status()}
