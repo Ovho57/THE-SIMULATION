@@ -49,7 +49,9 @@ mind.
   running average, not a neural network or human-like learning system.
 - Self-model and metacognition are simplified computational representations.
   Decision confidence is a score-gap heuristic, not a calibrated probability or
-  evidence of subjective awareness.
+  evidence of subjective awareness. When available, outcome scores supplied by
+  the world update uncertainty directly; keyword interpretation is only a
+  fallback for manually entered reflections.
 - Need-driven goals are rule-based and limited to the needs model currently
   implemented.
 - Randomness is not used in the first decision model, making tests reproducible.
