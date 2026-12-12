@@ -68,7 +68,7 @@ class CitizenAgent:
         self.memory.remember(MemoryEntry(description,tags,emotional_weight,world_time,outcome))
 
     def consolidate_memories(self):
-        \"\"\"Compress recurring or highly significant episodes into personal themes.\"\"\"
+        """Compress recurring or highly significant episodes into personal themes."""
         return self.memory_consolidator.consolidate(self.memory.recent(limit=len(self.memory)))
 
     def refresh_need_goals(self):
