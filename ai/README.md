@@ -38,7 +38,7 @@ mind.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
 - `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
-- `development.py`: simplified life-stage classification and experience-driven skills, interests and habits; age alone grants no abilities.
+- `development.py`: simplified life-stage classification and experience-driven skills, interests and habits; age alone grants no abilities; learned skills can affect eligible action choices.
 - `needs.py`: simple time-based need dynamics.
 
 ## Important design boundaries
