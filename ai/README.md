@@ -18,6 +18,8 @@ mind.
    and explicit beliefs can be revised using evidence.
 8. **Social exchange:** interactions update each citizen's separate relationship
    model; claims from other citizens are considered with a trust-based evidence weight.
+9. **Self-reflection:** outcomes update a citizen's self-estimated competence and
+   reflection record, allowing lessons from experience to influence later choices.
 
 ## Modules
 
@@ -30,6 +32,7 @@ mind.
 - `agent.py`: composes the cognitive cycle for one citizen.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
+- `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
 - `needs.py`: simple time-based need dynamics.
 
 ## Important design boundaries
@@ -44,6 +47,9 @@ mind.
 - Memory capacity is bounded to keep resource use predictable.
 - Learning is explicit and testable. The action-outcome estimate is a simple
   running average, not a neural network or human-like learning system.
+- Self-model and metacognition are simplified computational representations.
+  Decision confidence is a score-gap heuristic, not a calibrated probability or
+  evidence of subjective awareness.
 - Need-driven goals are rule-based and limited to the needs model currently
   implemented.
 - Randomness is not used in the first decision model, making tests reproducible.
