@@ -1,6 +1,7 @@
 """A citizen's private cognitive state and decision cycle."""
 from dataclasses import dataclass, field
 from ai.decision import choose_action
+from ai.discovery import DiscoveryMind
 from ai.memory import MemoryStore
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
@@ -19,6 +20,7 @@ class CitizenAgent:
     memory: MemoryStore=field(default_factory=MemoryStore)
     action_experience: dict[str,tuple[int,float]]=field(default_factory=dict)
     last_decision: Decision|None=None
+    discovery: DiscoveryMind=field(default_factory=DiscoveryMind)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -34,6 +36,23 @@ class CitizenAgent:
             self.emotions.adjust(happiness=.08*event.importance,confidence=.06*event.importance)
         if "rejection" in event.tags or "loss" in event.tags:
             self.emotions.adjust(sadness=.06*event.importance,stress=.05*event.importance)
+
+    def observe_anomaly(self, description: str, actual_value: float,
+                        expected_value: float, tolerance: float,
+                        world_time: int = 0):
+        """Notice a deviation using only expectations supplied by the world."""
+        observation = self.discovery.observe(
+            description, actual_value, expected_value, tolerance, world_time
+        )
+        if observation is not None:
+            self.remember(
+                description,
+                ("anomaly", "unusual_event"),
+                observation.strength * 0.5,
+                world_time,
+                "anomaly",
+            )
+        return observation
 
     def remember(self,description: str,tags: tuple[str,...]=(),
                  emotional_weight: float=0.0,world_time: int=0,outcome: str="observed"):
@@ -81,6 +100,12 @@ class CitizenAgent:
         elif emotional_weight<0:
             self.emotions.adjust(stress=.04*abs(emotional_weight),confidence=-.02*abs(emotional_weight))
 
+    def propose_hypothesis(self, proposition: str, confidence: float = 0.5):
+        return self.discovery.add_hypothesis(proposition, confidence)
+
+    def evaluate_hypothesis(self, proposition: str, evidence_strength: float):
+        self.discovery.evaluate_hypothesis(proposition, evidence_strength)
+
     def add_belief(self,proposition: str,confidence: float=.5):
         if proposition in self.beliefs: raise ValueError("Belief already exists.")
         self.beliefs[proposition]=Belief(proposition,confidence)
@@ -101,4 +126,5 @@ class CitizenAgent:
                 "beliefs":{k:round(v.confidence,3) for k,v in self.beliefs.items()},
                 "learned_actions":{k:{"attempts":v[0],"average_outcome":round(v[1],3)}
                                    for k,v in self.action_experience.items()},
-                "memory_count":len(self.memory)}
+                "memory_count":len(self.memory),
+                "discovery":self.discovery.status()}
