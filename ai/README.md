@@ -26,6 +26,7 @@ mind.
   relevant-memory and learned-action contributions; returns alternatives and
   reasons.
 - `agent.py`: composes the cognitive cycle for one citizen.
+- `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `needs.py`: simple time-based need dynamics.
 
 ## Important design boundaries
@@ -35,6 +36,7 @@ mind.
 - Personality is a tendency, not a hard-coded destiny.
 - Emotions are temporary state variables, not proof of subjective experience.
 - Beliefs have confidence and can be revised by evidence; they are not facts.
+- Discovery compares observations only with baselines supplied by the world; it does not grant citizens access to hidden engine state. Hypotheses can gain or lose confidence as evidence arrives.
 - Memory capacity is bounded to keep resource use predictable.
 - Learning is explicit and testable. The action-outcome estimate is a simple
   running average, not a neural network or human-like learning system.
