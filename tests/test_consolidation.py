@@ -1,5 +1,5 @@
 import unittest
-from ai import CitizenAgent, MemoryEntry, MemoryConsolidator
+from ai import ActionOption, CitizenAgent, MemoryEntry, MemoryConsolidator
 
 
 class MemoryConsolidationTests(unittest.TestCase):
@@ -37,6 +37,18 @@ class MemoryConsolidationTests(unittest.TestCase):
         ]
         themes = consolidator.consolidate(entries)
         self.assertLessEqual(len(themes), 2)
+
+    def test_consolidated_theme_can_influence_matching_action(self):
+        citizen = CitizenAgent("C302", "Esi", 28)
+        citizen.remember("A neighbour helped me", ("help",), 0.8, 1)
+        citizen.remember("Another neighbour helped", ("help",), 0.6, 2)
+        citizen.consolidate_memories()
+        decision = citizen.decide([
+            ActionOption("Ask neighbour", memory_tags=("help",)),
+            __import__("ai").ActionOption("Wait"),
+        ])
+        self.assertEqual(decision.action.name, "Ask neighbour")
+        self.assertTrue(any("past experience" in reason for reason in decision.reasoning))
 
     def test_consolidation_does_not_modify_episodic_memory(self):
         citizen = CitizenAgent("C301", "Kofi", 30)
