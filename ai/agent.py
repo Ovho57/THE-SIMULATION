@@ -119,7 +119,8 @@ class CitizenAgent:
         memories=tuple(memories)
         learned={name:average for name,(count,average) in self.action_experience.items() if count}
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
-                                         tuple(self.goals),self.emotions,memories,learned)
+                                         tuple(self.goals),self.emotions,memories,learned,
+                                         self.development.skills)
         return self.last_decision
 
     def record_outcome(self,action_name: str,outcome: str,world_time: int=0,
