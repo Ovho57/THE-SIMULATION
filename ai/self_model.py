@@ -60,6 +60,7 @@ class Reflection:
     outcome: str
     lesson: str
     decision_confidence: float
+    outcome_score: float | None = None
 
 
 @dataclass
@@ -68,25 +69,39 @@ class Metacognition:
     reflections: deque = field(default_factory=lambda: deque(maxlen=100))
     uncertainty: float = 0.5
 
+    def __post_init__(self):
+        if not 0 <= self.uncertainty <= 1:
+            raise ValueError("Uncertainty must be between 0 and 1.")
+
     def reflect(self, action: str, outcome: str, lesson: str,
-                decision_confidence: float):
+                decision_confidence: float, outcome_score: float | None = None):
         if not action.strip() or not outcome.strip() or not lesson.strip():
             raise ValueError("Reflection fields cannot be empty.")
         if not 0 <= decision_confidence <= 1:
             raise ValueError("Decision confidence must be between 0 and 1.")
+        if outcome_score is not None and not 0 <= outcome_score <= 1:
+            raise ValueError("Outcome score must be between 0 and 1.")
+
         self.reflections.append(
-            Reflection(action, outcome, lesson, decision_confidence)
+            Reflection(action, outcome, lesson, decision_confidence, outcome_score)
         )
-        # A surprising/negative outcome should increase uncertainty; a positive
-        # outcome reduces it slightly. This is a heuristic, not calibrated probability.
-        negative = any(word in outcome.lower() for word in
-                       ("failed", "worse", "lost", "rejected", "harm"))
-        positive = any(word in outcome.lower() for word in
-                       ("succeeded", "worked", "helped", "improved", "gained"))
-        if negative:
-            self.uncertainty = min(1.0, self.uncertainty + 0.08)
-        elif positive:
-            self.uncertainty = max(0.0, self.uncertainty - 0.04)
+
+        # Prefer the world-provided outcome score. Keyword inference is only a
+        # fallback for manually written reflections without a measured outcome.
+        if outcome_score is not None:
+            if outcome_score < 0.4:
+                self.uncertainty = min(1.0, self.uncertainty + 0.08)
+            elif outcome_score > 0.6:
+                self.uncertainty = max(0.0, self.uncertainty - 0.04)
+        else:
+            negative = any(word in outcome.lower() for word in
+                           ("failed", "worse", "lost", "rejected", "harm"))
+            positive = any(word in outcome.lower() for word in
+                           ("succeeded", "worked", "helped", "improved", "gained"))
+            if negative:
+                self.uncertainty = min(1.0, self.uncertainty + 0.08)
+            elif positive:
+                self.uncertainty = max(0.0, self.uncertainty - 0.04)
         return self.reflections[-1]
 
     def status(self):
@@ -95,7 +110,8 @@ class Metacognition:
             "reflection_count": len(self.reflections),
             "recent_reflections": [
                 {"action": r.action, "outcome": r.outcome, "lesson": r.lesson,
-                 "decision_confidence": r.decision_confidence}
+                 "decision_confidence": r.decision_confidence,
+                 "outcome_score": r.outcome_score}
                 for r in list(self.reflections)[-5:]
             ],
         }
