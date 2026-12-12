@@ -4,6 +4,7 @@ from ai.decision import choose_action
 from ai.discovery import DiscoveryMind
 from ai.memory import MemoryStore
 from ai.social import SocialMind
+from ai.self_model import Metacognition, SelfModel
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
 
@@ -23,6 +24,8 @@ class CitizenAgent:
     last_decision: Decision|None=None
     discovery: DiscoveryMind=field(default_factory=DiscoveryMind)
     social: SocialMind=field(default_factory=SocialMind)
+    self_model: SelfModel=field(default_factory=SelfModel)
+    metacognition: Metacognition=field(default_factory=Metacognition)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -97,6 +100,12 @@ class CitizenAgent:
         count,average=self.action_experience.get(action_name,(0,0.0))
         new_count=count+1
         self.action_experience[action_name]=(new_count,average+(emotional_weight-average)/new_count)
+        outcome_score=(emotional_weight+1.0)/2.0
+        self.self_model.update_competence(action_name, outcome_score)
+        confidence=self._decision_confidence()
+        lesson=f"The outcome of {action_name} was {outcome}; consider this when choosing next time."
+        self.metacognition.reflect(action_name, outcome, lesson, confidence)
+        self.self_model.add_note(f"I tried {action_name}: {outcome}")
         if emotional_weight>0:
             self.emotions.adjust(happiness=.04*emotional_weight,confidence=.03*emotional_weight)
         elif emotional_weight<0:
@@ -160,6 +169,27 @@ class CitizenAgent:
     def add_goal(self,goal: Goal):
         if goal not in self.goals: self.goals.append(goal)
 
+    def _decision_confidence(self) -> float:
+        """Heuristic confidence from the gap between the best two action scores."""
+        if self.last_decision is None:
+            return 0.5
+        if not self.last_decision.alternatives:
+            return 0.6
+        best = self.last_decision.score
+        second = self.last_decision.alternatives[0][1]
+        return max(0.0, min(1.0, 0.5 + (best - second) / 20.0))
+
+    def reflect_on_experience(self, lesson: str):
+        """Explicitly record a lesson about the citizen's own past experience."""
+        if self.last_decision is None:
+            raise ValueError("The citizen must make a decision before reflecting.")
+        reflection = self.metacognition.reflect(
+            self.last_decision.action.name, "reviewed experience", lesson,
+            self._decision_confidence(),
+        )
+        self.self_model.add_note(f"I reflected: {lesson}")
+        return reflection
+
     def status(self) -> dict:
         return {"id":self.citizen_id,"name":self.name,"age":self.age,
                 "needs":{n.value:round(v,2) for n,v in self.needs.values.items()},
@@ -171,4 +201,6 @@ class CitizenAgent:
                                    for k,v in self.action_experience.items()},
                 "memory_count":len(self.memory),
                 "discovery":self.discovery.status(),
-                "relationships":self.social.status()}
+                "relationships":self.social.status(),
+                "self_model":self.self_model.status(),
+                "metacognition":self.metacognition.status()}
