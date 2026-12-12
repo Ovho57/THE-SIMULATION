@@ -22,6 +22,8 @@ mind.
   personal memory themes without deleting the original episodes.
 10. **Self-reflection:** outcomes update a citizen's self-estimated competence and
    reflection record, allowing lessons from experience to influence later choices.
+11. **Development:** explicit life-stage advancement and experiences gradually
+   shape domain skills, interests and repeated habits across a citizen's life.
 
 ## Modules
 
@@ -36,6 +38,7 @@ mind.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
 - `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
+- `development.py`: simplified life-stage classification and experience-driven skills, interests and habits; age alone grants no abilities.
 - `needs.py`: simple time-based need dynamics.
 
 ## Important design boundaries
@@ -50,6 +53,7 @@ mind.
 - Memory capacity is bounded to keep resource use predictable. Consolidated themes are summaries of tagged episodes, not facts; the original episodes remain available.
 - Learning is explicit and testable. The action-outcome estimate is a simple
   running average, not a neural network or human-like learning system.
+- Development is a simplified simulation assumption, not a clinical or biological model. The world must explicitly advance time and supply experiences; age alone does not create skills. Stable baseline personality is not rewritten by development.
 - Self-model and metacognition are simplified computational representations.
   Decision confidence is a score-gap heuristic, not a calibrated probability or
   evidence of subjective awareness. When available, outcome scores supplied by
@@ -71,6 +75,6 @@ python -m unittest discover -s tests -v
 
 This is a stronger prototype foundation, not a finished human-level AI. It
 still lacks social/relationship cognition, language understanding, nuanced
-long-term planning, natural-language understanding, childhood development, calibrated learning, genetics,
+long-term planning, natural-language understanding, collective intelligence, language understanding, calibrated learning, genetics,
 world-action execution, and integration with a functioning society. These
 require separate designs and tests before citizens can populate the world.
