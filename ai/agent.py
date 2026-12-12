@@ -93,7 +93,17 @@ class CitizenAgent:
         self.refresh_need_goals()
         relevant_tags=set()
         for action in available_actions: relevant_tags.update(action.memory_tags)
-        memories=tuple(self.memory.relevant(relevant_tags,limit=5))
+        memories=list(self.memory.relevant(relevant_tags,limit=5))
+        # Consolidated themes can influence choices only when an available
+        # action explicitly declares a matching memory tag.
+        for tag, theme in self.memory_consolidator.themes.items():
+            if tag in relevant_tags:
+                memories.append(MemoryEntry(
+                    f"Repeated experience theme: {tag} ({theme.episode_count} episodes)",
+                    (tag,), theme.average_emotional_weight,
+                    theme.last_world_time, "consolidated_theme"
+                ))
+        memories=tuple(memories)
         learned={name:average for name,(count,average) in self.action_experience.items() if count}
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned)
