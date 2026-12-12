@@ -18,8 +18,18 @@ class SelfModelTests(unittest.TestCase):
 
     def test_metacognition_tracks_reflections(self):
         mind = Metacognition()
-        mind.reflect("Ask for help", "Helped me", "Asking can be useful", 0.7)
+        mind.reflect("Ask for help", "Helped me", "Asking can be useful", 0.7, 0.9)
         self.assertEqual(len(mind.reflections), 1)
+        self.assertLess(mind.uncertainty, 0.5)
+
+    def test_low_score_overrides_positive_sounding_wording(self):
+        mind = Metacognition()
+        mind.reflect("Try again", "Nothing improved", "Change the approach", 0.7, 0.2)
+        self.assertGreater(mind.uncertainty, 0.5)
+
+    def test_high_score_reduces_uncertainty(self):
+        mind = Metacognition()
+        mind.reflect("Ask for help", "The result was positive", "Ask earlier next time", 0.6, 0.9)
         self.assertLess(mind.uncertainty, 0.5)
 
     def test_negative_outcome_increases_uncertainty(self):
@@ -33,6 +43,7 @@ class SelfModelTests(unittest.TestCase):
         citizen.record_outcome("Wait", "Nothing improved", emotional_weight=-0.5)
         self.assertIn("Wait", citizen.self_model.competence)
         self.assertEqual(len(citizen.metacognition.reflections), 1)
+        self.assertGreater(citizen.metacognition.uncertainty, 0.5)
         self.assertIn("self_model", citizen.status())
         self.assertIn("metacognition", citizen.status())
 
