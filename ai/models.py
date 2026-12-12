@@ -125,12 +125,16 @@ class ActionOption:
     energy_cost: float=0.0
     memory_tags: tuple[str,...]=()
     social: bool=False
+    skill_requirements: Mapping[str,float]=field(default_factory=dict)
     def __post_init__(self):
         if not self.name.strip(): raise ValueError("Action name cannot be empty.")
         if not 0 <= self.risk <= 1 or not 0 <= self.energy_cost <= 1:
             raise ValueError("Risk and energy cost must be between 0 and 1.")
         for value in self.need_relief.values():
             if not -100 <= value <= 100: raise ValueError("Need relief must be between -100 and 100.")
+        for domain,value in self.skill_requirements.items():
+            if not domain.strip(): raise ValueError("Skill domains cannot be empty.")
+            if not 0 <= value <= 1: raise ValueError("Skill requirements must be between 0 and 1.")
         for trait,value in self.personality_affinity.items():
             if trait not in Personality().as_dict(): raise ValueError(f"Unknown trait: {trait}")
             if not -1 <= value <= 1: raise ValueError("Affinity must be between -1 and 1.")
