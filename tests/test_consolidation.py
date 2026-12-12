@@ -45,7 +45,7 @@ class MemoryConsolidationTests(unittest.TestCase):
         citizen.consolidate_memories()
         decision = citizen.decide([
             ActionOption("Ask neighbour", memory_tags=("help",)),
-            __import__("ai").ActionOption("Wait"),
+            ActionOption("Wait"),
         ])
         self.assertEqual(decision.action.name, "Ask neighbour")
         self.assertTrue(any("past experience" in reason for reason in decision.reasoning))
