@@ -31,6 +31,8 @@ class CitizenAgent:
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
         if not self.name.strip(): raise ValueError("Citizen name cannot be empty.")
         if self.age<0: raise ValueError("Age cannot be negative.")
+        if self.self_model.identity_statement == "I am a person learning about the world.":
+            self.self_model.identity_statement = f"I am {self.name}, a person learning about the world."
 
     def perceive(self,event: PerceivedEvent,world_time: int=0):
         """Encode an event into this citizen's subjective memory and affect."""
