@@ -8,7 +8,7 @@ from world.models import (
 )
 
 
-def create_founders_world() -> tuple[MedievalWorld, WorldEngine]:
+def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEngine]:
     """Create the first playable region: the Vale of Alder, year 1."""
     width, height = 15, 11
     tiles = {}
@@ -90,4 +90,4 @@ def create_founders_world() -> tuple[MedievalWorld, WorldEngine]:
     world.chronicles.append(
         "The first spring of Year 1 dawns in the Vale of Alder."
     )
-    return world, WorldEngine(world)
+    return world, WorldEngine(world, seed=seed)
