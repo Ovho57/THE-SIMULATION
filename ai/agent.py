@@ -14,6 +14,7 @@ from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
 from ai.planning import PlanningSystem
 from ai.planning_models import LongTermGoal, Plan, SubGoal
 from ai.neural import NeuralActionModel, action_features
+from ai.learning import ExperienceReplay
 
 
 @dataclass
@@ -39,6 +40,7 @@ class CitizenAgent:
     knowledge: KnowledgeStore=field(default_factory=KnowledgeStore)
     neural_model: NeuralActionModel=field(default_factory=NeuralActionModel, repr=False)
     _last_decision_features: tuple[float, ...] | None = field(default=None, init=False, repr=False)
+    experience_replay: ExperienceReplay = field(default_factory=ExperienceReplay, repr=False)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -50,6 +52,7 @@ class CitizenAgent:
             if checkpoint.exists()
             else NeuralActionModel(seed=sum(ord(ch) for ch in self.citizen_id))
         )
+        self.experience_replay = ExperienceReplay(seed=sum(ord(ch) for ch in self.citizen_id))
         if self.development is None:
             self.development = DevelopmentMind(float(self.age))
         elif self.development.age_years < 0:
@@ -151,7 +154,7 @@ class CitizenAgent:
         if self.last_decision is not None and self.last_decision.action.name == action_name:
             if self._last_decision_features is not None:
                 target = max(0.0, min(1.0, (emotional_weight + 1.0) / 2.0))
-                self.neural_model.train(self._last_decision_features, target)
+                self.experience_replay.learn(self.neural_model, self._last_decision_features, target)
             self._last_decision_features = None
         self.remember(f"Attempted {action_name}: {outcome}",
                       tuple(set(tags)|{"action",action_name.lower().replace(" ","_")}),
@@ -313,6 +316,7 @@ class CitizenAgent:
                 "metacognition":self.metacognition.status(),
                 "development":self.development.status(),
                 "neural_model":self.neural_model.status(),
+                "experience_replay":self.experience_replay.status(),
                 "planning":{
                     "active_goals":[g.goal_id for g in self.planning.ranked_active_goals()],
                     "plan_count":len(self.planning.plans),
