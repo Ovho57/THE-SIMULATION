@@ -73,6 +73,32 @@ class TestPlanningSystem(unittest.TestCase):
         self.assertTrue(assessment.overdue)
         self.assertTrue(assessment.recommended_review)
 
+    def test_resource_requirements_block_unaffordable_steps(self):
+        plan = Plan("resource-plan", "farm", [
+            PlanStep("buy-seeds", "Buy seeds", "buy_seeds", "Seeds acquired",
+                     "World confirms purchase",
+                     resource_requirements={"coins": 5, "food": 1})
+        ])
+        self.system.add_plan(plan)
+        self.assertFalse(self.system.can_start_step("resource-plan", "buy-seeds"))
+        self.assertFalse(self.system.can_start_step(
+            "resource-plan", "buy-seeds", {"coins": 4, "food": 1}
+        ))
+        self.assertTrue(self.system.can_start_step(
+            "resource-plan", "buy-seeds", {"coins": 5, "food": 1}
+        ))
+        with self.assertRaises(ValueError):
+            self.system.start_step("resource-plan", "buy-seeds", 1,
+                                   {"coins": 4, "food": 1})
+        self.system.start_step("resource-plan", "buy-seeds", 1,
+                               {"coins": 5, "food": 1})
+
+    def test_active_goals_are_ranked_by_priority(self):
+        self.system.add_goal(LongTermGoal(
+            "health", "Stay healthy", "Maintain good health", priority=0.9
+        ))
+        self.assertEqual(self.system.ranked_active_goals()[0].goal_id, "health")
+
     def test_subgoal_must_have_existing_parent(self):
         with self.assertRaises(ValueError):
             self.system.add_subgoal(
