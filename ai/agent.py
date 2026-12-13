@@ -41,6 +41,7 @@ class CitizenAgent:
     neural_model: NeuralActionModel=field(default_factory=NeuralActionModel, repr=False)
     _last_decision_features: tuple[float, ...] | None = field(default=None, init=False, repr=False)
     experience_replay: ExperienceReplay = field(default_factory=ExperienceReplay, repr=False)
+    learning_enabled: bool = True
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -152,18 +153,20 @@ class CitizenAgent:
                        emotional_weight: float=0.0,tags: tuple[str,...]=()):
         """Store consequences and update a bounded running estimate for this action."""
         if self.last_decision is not None and self.last_decision.action.name == action_name:
-            if self._last_decision_features is not None:
+            if self.learning_enabled and self._last_decision_features is not None:
                 target = max(0.0, min(1.0, (emotional_weight + 1.0) / 2.0))
                 self.experience_replay.learn(self.neural_model, self._last_decision_features, target)
             self._last_decision_features = None
         self.remember(f"Attempted {action_name}: {outcome}",
                       tuple(set(tags)|{"action",action_name.lower().replace(" ","_")}),
                       emotional_weight,world_time,"outcome")
-        count,average=self.action_experience.get(action_name,(0,0.0))
-        new_count=count+1
-        self.action_experience[action_name]=(new_count,average+(emotional_weight-average)/new_count)
+        if self.learning_enabled:
+            count,average=self.action_experience.get(action_name,(0,0.0))
+            new_count=count+1
+            self.action_experience[action_name]=(new_count,average+(emotional_weight-average)/new_count)
         outcome_score=(emotional_weight+1.0)/2.0
-        self.self_model.update_competence(action_name, outcome_score)
+        if self.learning_enabled:
+            self.self_model.update_competence(action_name, outcome_score)
         confidence=self._decision_confidence()
         lesson=f"The outcome of {action_name} was {outcome}; consider this when choosing next time."
         self.metacognition.reflect(action_name, outcome, lesson, confidence, outcome_score)
