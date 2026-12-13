@@ -76,6 +76,8 @@ class PlanningSystem:
             raise ValueError("World time cannot be negative.")
         plan = self._get_plan(plan_id)
         step = self._get_step(plan, step_id)
+        if self._get_goal(plan.goal_id).status != GoalStatus.ACTIVE:
+            raise ValueError("Only plans for active goals can be started.")
         self.refresh_plan(plan_id)
         if step.status != StepStatus.READY:
             raise ValueError("Only a ready step can be started.")
@@ -136,7 +138,8 @@ class PlanningSystem:
         overdue = (goal.deadline is not None and world_time > goal.deadline
                    and goal.status != GoalStatus.COMPLETED)
         unfinished = any(s.status != StepStatus.COMPLETED for s in plan.steps)
-        no_work_ready = unfinished and not plan.ready_steps()
+        in_progress = any(s.status == StepStatus.IN_PROGRESS for s in plan.steps)
+        no_work_ready = unfinished and not in_progress and not plan.ready_steps()
         review = bool(failed or overdue or no_work_ready)
         return PlanningAssessment(plan.progress, blocked, failed, overdue, review)
 
