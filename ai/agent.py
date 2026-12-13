@@ -9,6 +9,8 @@ from ai.social import SocialMind
 from ai.self_model import Metacognition, SelfModel
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
+from ai.planning import PlanningSystem
+from ai.planning_models import LongTermGoal, Plan, SubGoal
 
 
 @dataclass
@@ -30,6 +32,7 @@ class CitizenAgent:
     self_model: SelfModel=field(default_factory=SelfModel)
     metacognition: Metacognition=field(default_factory=Metacognition)
     development: DevelopmentMind|None=None
+    planning: PlanningSystem=field(default_factory=PlanningSystem)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -120,7 +123,8 @@ class CitizenAgent:
         learned={name:average for name,(count,average) in self.action_experience.items() if count}
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned,
-                                         self.development.skills)
+                                         self.development.skills,
+                                         self.planning.ready_action_names())
         return self.last_decision
 
     def record_outcome(self,action_name: str,outcome: str,world_time: int=0,
@@ -200,6 +204,18 @@ class CitizenAgent:
 
     def add_goal(self,goal: Goal):
         if goal not in self.goals: self.goals.append(goal)
+
+    def add_long_term_goal(self, goal: LongTermGoal):
+        """Register a long-term objective in this citizen's planning system."""
+        self.planning.add_goal(goal)
+
+    def add_subgoal(self, subgoal: SubGoal):
+        """Register a subgoal under an existing long-term objective."""
+        self.planning.add_subgoal(subgoal)
+
+    def add_plan(self, plan: Plan):
+        """Attach a strategy to one of this citizen's registered goals."""
+        self.planning.add_plan(plan)
 
     def _decision_confidence(self) -> float:
         """Heuristic confidence from the gap between the best two action scores."""
