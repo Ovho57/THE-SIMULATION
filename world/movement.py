@@ -40,12 +40,15 @@ def _suitability(world, citizen, settlement):
     if occupation == "weaver":
         return settlement.stock(Resource.LIVESTOCK)
     if occupation == "herbalist":
-        tile = world.map.tile_at(settlement.x, settlement.y)
-        nearby = world.map.neighbors(settlement.x, settlement.y)
-        suitable = tile.terrain in GATHERING_TERRAINS or any(
-            item.terrain in GATHERING_TERRAINS for item in nearby
+        wild_tiles = [
+            (x, y) for (x, y), item in world.map.tiles.items()
+            if item.terrain in GATHERING_TERRAINS
+        ]
+        distance = min(
+            (abs(x - settlement.x) + abs(y - settlement.y) for x, y in wild_tiles),
+            default=99,
         )
-        return 2.0 if suitable else settlement.stock(Resource.HERBS)
+        return max(settlement.stock(Resource.HERBS), 3.0 / (1.0 + distance))
     if occupation == "healer":
         return settlement.stock(Resource.HERBS)
     if occupation in {"scribe", "steward"}:
