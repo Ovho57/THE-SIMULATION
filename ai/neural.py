@@ -10,7 +10,7 @@ import random
 from ai.models import ActionOption, NeedState, Personality
 
 
-INPUT_COUNT = 19
+INPUT_COUNT = 33
 
 
 def action_features(action: ActionOption, needs: NeedState, personality: Personality,
@@ -18,8 +18,12 @@ def action_features(action: ActionOption, needs: NeedState, personality: Persona
                     previous_outcome: float = 0.0) -> tuple[float, ...]:
     """Encode an available action and the citizen's current state as 19 bounded inputs."""
     values = [needs.urgency(need) / 100.0 for need in needs.values]
+    values.extend((action.need_relief.get(need, 0.0) + 100.0) / 200.0
+                  for need in needs.values)
     values.extend((action.risk, action.energy_cost, 1.0 if action.social else 0.0))
     values.extend(personality.as_dict().values())
+    values.extend((action.personality_affinity.get(trait, 0.0) + 1.0) / 2.0
+                  for trait in personality.as_dict())
     learned_skills = skills or {}
     if action.skill_requirements:
         readiness = sum(
