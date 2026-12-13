@@ -180,6 +180,8 @@ class WorldCitizen:
     household_id: str | None = None
     x: int | None = None
     y: int | None = None
+    destination_settlement_id: str | None = None
+    travel_route: list[tuple[int, int]] = field(default_factory=list)
 
     @property
     def citizen_id(self) -> str:
