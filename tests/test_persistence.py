@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 from ai.models import NeedType
-from world.movement import shortest_path\nfrom world.persistence import SaveFormatError, load_world, save_world
+from world.movement import shortest_path
+from world.persistence import SaveFormatError, load_world, save_world
 from world.scenario import create_founders_world
 
 
