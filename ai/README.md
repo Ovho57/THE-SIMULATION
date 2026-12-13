@@ -45,3 +45,8 @@ The network is implemented in `ai/neural.py`; its reproducible synthetic pretrai
 From the repository root:
 
     python -m unittest discover -s tests -v
+
+
+## World-connected learning
+
+The medieval world runs a citizen life cycle every four world hours. Each citizen chooses among currently available actions (rest, work, eating when grain is available, and socialising when another citizen shares the tile). The world applies the chosen effects to needs, settlement grain, relationships and occupation skills, then records the measured outcome through the citizen's own neural learner and private experience replay. These are live simulation-generated experiences, distinct from the synthetic pretraining set. This is a small first step: action choices and consequences are still simplified rules, not a complete human-life model.
