@@ -84,9 +84,17 @@ class LanguageEngine:
                 options = ("Good day.", "Hello. It is good to see you.")
             text = options[self._turn % len(options)]
         elif meaning.intent == Intent.QUESTION:
-            text = f"What do you think about {topic}?" if topic else "What do you think?"
+            if style.directness < .35:
+                text = f"Would you tell me about {topic}?" if topic else "Would you tell me what you think?"
+            else:
+                text = f"What do you think about {topic}?" if topic else "What do you think?"
         elif meaning.intent == Intent.REQUEST:
-            text = f"Could you help me with {topic}?" if topic else "Could you help me?"
+            if style.directness > .75:
+                text = f"Please help me with {topic}." if topic else "Please help me."
+            elif style.directness < .35:
+                text = f"Might you help me with {topic}?" if topic else "Might you help me?"
+            else:
+                text = f"Could you help me with {topic}?" if topic else "Could you help me?"
         elif meaning.intent == Intent.CLAIM:
             text = detail or (f"I think {topic}." if topic else "I have something to share.")
         elif meaning.intent == Intent.THANKS:
