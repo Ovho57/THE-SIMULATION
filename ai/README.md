@@ -7,6 +7,7 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 - **Perception and needs:** citizens receive world-supplied events, update bounded state and create short-term need goals.
 - **Memory and consolidation:** bounded personal episodes can be grouped into explainable recurring themes.
 - **Decision-making:** available actions are scored using needs, goals, personality, emotions, memories, learned outcomes and skills.
+- **Neural action model:** each citizen owns a small 19-input, 8-hidden-unit multilayer perceptron. It predicts action outcome quality and trains online from that citizen's observed action outcomes using backpropagation and gradient descent. The model is deliberately small and uses only the Python standard library.
 - **Planning:** long-term goals, subgoals, dependent steps, affordability checks, replanning and JSON planning persistence.
 - **Development:** explicit life-stage advancement and experience-based skills, interests and habits.
 - **Self-model and reflection:** citizens keep simplified identity, competence and outcome-reflection records.
@@ -31,8 +32,13 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 - Caregiver-style vocabulary teaching is supported by passing the caregiver's citizen ID as the teacher. The world engine must decide which words children are exposed to and when.
 - Text bubbles are presentation data, not a completed graphical scene. The 2D world renderer and sprite positioning are still required to display them on screen.
 - The world engine must execute actions, advance time, supply available actions/resources and decide when citizens can interact.
-- Neural networks are not implemented in this package yet. Current decisions and language are explainable rule/template systems.
+- The neural model is a narrow action-outcome learner, not a general intelligence, language model or pretrained brain. It begins untrained, learns separately for each citizen, and currently keeps its weights in memory only; durable model checkpointing is a future task.
+- The neural score supplements rather than replaces the explainable decision system. Until a citizen has training examples, it does not alter action scores.
 - Emotion values and self-models are computational state, not evidence that software agents feel or are conscious.
+
+## Neural model
+
+The network is implemented in `ai/neural.py`. It receives a fixed feature vector describing current need urgency, action risk and energy cost, social nature, personality, skill readiness and previous outcome history. Its output estimates outcome quality from 0 to 1. When an action's result is recorded, the citizen trains its own network on that example. The model is intentionally modest; meaningful behaviour requires many varied experiences and evaluation against held-out scenarios.
 
 ## Run tests
 
