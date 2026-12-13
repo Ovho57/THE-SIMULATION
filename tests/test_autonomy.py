@@ -62,9 +62,11 @@ class ConversationAndEvaluationTests(unittest.TestCase):
         from experiments.learning_evaluation import run_evaluation
         report = run_evaluation(days=2)
         self.assertEqual(report["world_hours"], 48)
-        self.assertIn("citizens", report)
-        self.assertIn("occupation_comparison", report)
-        self.assertGreaterEqual(report["conversations"], 1)
+        self.assertIn("adaptive_learning", report)
+        self.assertIn("learning_disabled_control", report)
+        self.assertGreaterEqual(report["adaptive_learning"]["conversations"], 1)
+        self.assertEqual(set(report["adaptive_learning"]["citizens"]),
+                         set(report["learning_disabled_control"]["citizens"]))
 
 
 if __name__ == "__main__":
