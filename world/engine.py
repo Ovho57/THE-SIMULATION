@@ -30,6 +30,10 @@ class WorldEngine:
         self._last_day = world.calendar.day
         self._last_year = world.calendar.year
         self.communication = CommunicationSystem()
+        for settlement_id in world.settlements:
+            self.communication.register_community(settlement_id)
+        for citizen in world.citizens.values():
+            self.communication.register_citizen(citizen.citizen_id, citizen.settlement_id)
 
     def tick(self, hours: int = 1) -> tuple[WorldEvent, ...]:
         if hours < 1:
