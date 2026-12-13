@@ -64,7 +64,7 @@ class PersonalLexicon:
         result = text
         for word, learned in sorted(self.words.items(), key=lambda item: len(item[0]), reverse=True):
             result = re.sub(
-                rf"\\b{re.escape(word)}\\b",
+                rf"\b{re.escape(word)}\b",
                 learned.meaning,
                 result,
                 flags=re.IGNORECASE,
