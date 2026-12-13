@@ -213,3 +213,20 @@ topic/emotion fields, and request wording varies with directness.
 This remains a constrained, inspectable language system. It does not generate
 arbitrary human-level conversation or guarantee that every interpreted phrase
 has been understood correctly.
+
+
+## Personal vocabulary and settlement dialects
+
+Each citizen owns a private lexicon. Citizens can explicitly teach one another
+words with meanings and examples; the learner stores teacher provenance,
+confidence and exposure count. Trust in the teacher can modestly influence
+initial confidence. Known words are expanded during interpretation, while
+unknown words remain unchanged rather than being guessed.
+
+Each settlement has a language community with local expressions for standard
+phrases. Citizens registered to that settlement community use and interpret
+those expressions during conversations. Personal lexicons and community
+vocabularies are included in world persistence.
+
+This is explicit, bounded vocabulary learning and dialect mapping—not
+open-ended language acquisition or a complete model of culture.
