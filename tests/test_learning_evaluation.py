@@ -19,7 +19,7 @@ class ControlledLearningEvaluationTests(unittest.TestCase):
         report = run_evaluation(days=2)
         self.assertEqual(report["days_simulated_per_group"], 2)
         self.assertEqual(set(report["adaptive_learning"]["citizens"]),
-                         set(report["skill_and_neural_learning_disabled_control"]["citizens"]))
+                         set(report["learning_disabled_control"]["citizens"]))
         for citizen in report["skill_and_neural_learning_disabled_control"]["citizens"].values():
             self.assertEqual(citizen["skill"], 0.0)
             self.assertEqual(citizen["online_neural_updates"], 0)
