@@ -59,8 +59,14 @@ class KnowledgeStore:
         existing = self.claims.get(incoming.claim_id)
         if existing is not None and existing.proposition != incoming.proposition:
             raise ValueError("A claim ID cannot refer to different propositions.")
-        if existing is not None and speaker_id in existing.source_ids:
-            return existing
+        incoming_sources = tuple(dict.fromkeys(incoming.source_ids + (speaker_id,)))
+        if existing is not None:
+            new_sources = tuple(source for source in incoming_sources
+                                if source not in existing.source_ids)
+            if not new_sources:
+                return existing
+        else:
+            new_sources = incoming_sources
 
         # Trust changes how strongly the recipient moves toward the speaker's
         # confidence; it never turns testimony into certainty.
@@ -69,15 +75,15 @@ class KnowledgeStore:
         if existing is None:
             received = SharedClaim(
                 incoming.claim_id, incoming.proposition, weighted_confidence,
-                1, (speaker_id,), world_time
+                max(1, len(new_sources)), incoming_sources, world_time
             )
             self.claims[incoming.claim_id] = received
             return received
 
         existing.confidence += learning_rate * (weighted_confidence - existing.confidence)
         existing.confidence = max(0.0, min(1.0, existing.confidence))
-        existing.evidence_count += 1
-        existing.source_ids = existing.source_ids + (speaker_id,)
+        existing.evidence_count += len(new_sources)
+        existing.source_ids = tuple(dict.fromkeys(existing.source_ids + new_sources))
         existing.last_updated = max(existing.last_updated, world_time)
         return existing
 
