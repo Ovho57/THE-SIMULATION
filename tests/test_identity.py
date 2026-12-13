@@ -72,6 +72,7 @@ class CitizenIdentityTests(unittest.TestCase):
     def test_identity_survives_world_save_and_load(self):
         world, engine = create_founders_world(seed=44)
         citizen = world.citizens["c05"].agent
+        citizen.lexicon.learn("harvest", "gathering ripe crops", "The harvest is ready.", "c08", .8)
         citizen.identity.record_event(LifeEvent(
             "A successful harvest strengthened confidence in cultivation.",
             ("cultivation",), 40, .9, .9
@@ -81,10 +82,12 @@ class CitizenIdentityTests(unittest.TestCase):
             save_world(world, engine, path)
             loaded_world, _ = load_world(path)
         restored = loaded_world.citizens["c05"].agent.identity
+        restored_lexicon = loaded_world.citizens["c05"].agent.lexicon
         self.assertEqual(restored.biography, citizen.identity.biography)
         self.assertEqual(restored.values, citizen.identity.values)
         self.assertEqual(restored.preferences, citizen.identity.preferences)
         self.assertEqual(restored.history, citizen.identity.history)
+        self.assertEqual(restored_lexicon.meaning_of("harvest"), "gathering ripe crops")
 
     def test_identity_status_is_inspectable(self):
         status = IdentityProfile().status()
