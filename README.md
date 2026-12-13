@@ -78,3 +78,27 @@ outcome estimate and private neural experience replay. Skills and remembered
 outcomes can therefore change later work choices. These are early, deliberately
 small economic rules: the simulation still needs long-run balancing and tests
 across many seasons before we can claim that learning reliably improves society.
+
+
+## Autonomous travel, conversation and learning evaluation
+
+The world engine now computes passable four-direction routes and moves citizens
+one map tile per world hour. Destination selection considers occupation and
+settlement suitability; scouts record settlements they have visited, while
+workers can travel toward places with more useful fields, materials, livestock
+or gathering terrain. Travel departures and arrivals enter the chronicle.
+
+Citizens who share a tile now exchange bounded four-turn text conversations.
+The opening statement can reference observed local weather or settlement
+stores. Dialogue retains a topic for the pair, and every utterance is recorded
+in both citizens' memories and the text-bubble manager. This remains a small
+structured-language system, not unrestricted human conversation.
+
+A repeatable long-run measurement script is available:
+
+    python -m experiments.learning_evaluation --days 90
+
+It reports skill changes, neural training examples, travel, conversations and
+early-versus-late work-success samples. This is an evaluation instrument, not
+a claim of demonstrated learning improvement. A controlled baseline and
+multiple repeat runs are still required.
