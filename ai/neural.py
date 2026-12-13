@@ -5,8 +5,10 @@ It learns from an agent's own observed action outcomes; it is not pretrained.
 """
 from __future__ import annotations
 
+import json
 import math
 import random
+from pathlib import Path
 from ai.models import ActionOption, NeedState, Personality
 
 
@@ -60,6 +62,28 @@ class NeuralActionModel:
         self.b2 = 0.0
         self.training_examples = 0
         self.last_loss = 0.0
+
+    @classmethod
+    def from_checkpoint(cls, path: str | Path, seed: int = 0) -> "NeuralActionModel":
+        """Load trained weights while giving each citizen independent mutable copies."""
+        checkpoint = json.loads(Path(path).read_text(encoding="utf-8"))
+        if checkpoint.get("format_version") != 1 or checkpoint.get("input_count") != INPUT_COUNT:
+            raise ValueError("Unsupported or incompatible neural checkpoint")
+        hidden_count = int(checkpoint["hidden_count"])
+        model = cls(hidden_count=hidden_count, learning_rate=float(checkpoint["learning_rate"]), seed=seed)
+        weights = checkpoint["weights"]
+        if len(weights["w1"]) != hidden_count or any(len(row) != INPUT_COUNT for row in weights["w1"]):
+            raise ValueError("Invalid first-layer checkpoint dimensions")
+        if len(weights["w2"]) != hidden_count or len(weights["b1"]) != hidden_count:
+            raise ValueError("Invalid second-layer checkpoint dimensions")
+        model.w1 = [list(map(float, row)) for row in weights["w1"]]
+        model.b1 = list(map(float, weights["b1"])); model.w2 = list(map(float, weights["w2"]))
+        model.b2 = float(weights["b2"])
+        model.training_examples = int(checkpoint.get("training_examples", 0))
+        model.pretraining_info = {key: checkpoint[key] for key in (
+            "synthetic_training_scenarios", "epochs", "held_out_scenarios",
+            "held_out_mse_before", "held_out_mse_after", "optimizer_updates")}
+        return model
 
     @staticmethod
     def _sigmoid(value: float) -> float:
@@ -116,4 +140,5 @@ class NeuralActionModel:
             "training_examples": self.training_examples,
             "last_loss": round(self.last_loss, 6),
             "learning_rate": self.learning_rate,
+            "pretraining": getattr(self, "pretraining_info", None),
         }
