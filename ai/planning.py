@@ -125,8 +125,9 @@ class PlanningSystem:
         goal.progress = plan.progress
         if plan.steps and plan.progress == 1.0:
             goal.status = GoalStatus.COMPLETED
-        if plan.goal_id in self.subgoals:
-            self._refresh_parent_goal(self.subgoals[plan.goal_id].parent_goal_id)
+        parent_id = (self.subgoals[plan.goal_id].parent_goal_id
+                     if plan.goal_id in self.subgoals else plan.goal_id)
+        self._refresh_parent_goal(parent_id)
         return goal.progress
 
     def retry_failed_step(self, plan_id: str, step_id: str) -> None:
