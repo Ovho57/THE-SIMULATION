@@ -102,6 +102,38 @@ class ConversationAndEvaluationTests(unittest.TestCase):
         self.assertEqual(set(report["adaptive_learning"]["citizens"]),
                          set(report["learning_disabled_control"]["citizens"]))
 
+    def test_relationship_stages_require_repeated_evidence(self):
+        from ai.social import SocialMind
+        mind = SocialMind()
+        relation = mind.relationship("c02")
+        self.assertEqual(relation.stage, "stranger")
+        mind.record_interaction("c02", 0.9, 1)
+        self.assertEqual(relation.stage, "acquaintance")
+        self.assertEqual(relation.positive_interactions, 1)
+        for hour in range(2, 5):
+            mind.record_interaction("c02", 0.9, hour)
+        self.assertEqual(relation.stage, "friend")
+        self.assertEqual(relation.positive_interactions, 4)
+
+    def test_rivalry_requires_repeated_negative_interactions(self):
+        from ai.social import SocialMind
+        mind = SocialMind()
+        relation = mind.record_interaction("c02", -0.9, 1)
+        self.assertEqual(relation.stage, "acquaintance")
+        relation = mind.record_interaction("c02", -0.9, 2)
+        self.assertEqual(relation.stage, "rival")
+        self.assertEqual(relation.negative_interactions, 2)
+
+    def test_mixed_encounters_update_separate_positive_and_negative_history(self):
+        from ai.social import SocialMind
+        mind = SocialMind()
+        relation = mind.record_interaction("c02", 0.8, 1)
+        mind.record_interaction("c02", -0.8, 2)
+        self.assertEqual(relation.positive_interactions, 1)
+        self.assertEqual(relation.negative_interactions, 1)
+        self.assertEqual(relation.interactions, 2)
+        self.assertEqual(mind.status()["c02"]["stage"], "acquaintance")
+
 
 if __name__ == "__main__":
     unittest.main()
