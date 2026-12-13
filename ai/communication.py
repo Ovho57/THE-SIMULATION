@@ -48,6 +48,22 @@ class CommunicationSystem:
         )
         return response, bubble
 
+    def converse(self, first: CitizenAgent, second: CitizenAgent,
+                 opening: MeaningFrame, world_time: int, turns: int = 4):
+        """Exchange a bounded multi-turn conversation and return its transcript."""
+        self._validate_pair(first, second)
+        if turns < 2 or turns > 8:
+            raise ValueError("Conversation turns must be between two and eight.")
+        utterance, _ = self.send(first, second, opening, world_time)
+        transcript = [utterance]
+        speaker, listener = first, second
+        for turn in range(1, turns):
+            response, _ = self.reply(listener, utterance, speaker, world_time + turn)
+            transcript.append(response)
+            utterance = response
+            speaker, listener = listener, speaker
+        return tuple(transcript)
+
     @staticmethod
     def _validate_pair(first: CitizenAgent, second: CitizenAgent) -> None:
         if first.citizen_id == second.citizen_id:
