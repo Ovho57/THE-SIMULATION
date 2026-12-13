@@ -31,15 +31,16 @@ def _qualified_name(value: type) -> str:
 
 def _encode(value: Any, active: set[int] | None = None) -> Any:
     """Convert supported simulation state into JSON-compatible tagged values."""
+    # str-backed enums must be handled before str, otherwise their type is lost.
+    if isinstance(value, Enum):
+        return {"$type": "enum", "class": _qualified_name(type(value)),
+                "value": _encode(value.value, active)}
     if value is None or isinstance(value, (str, bool, int)):
         return value
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ValueError("Simulation state contains a non-finite number.")
         return value
-    if isinstance(value, Enum):
-        return {"$type": "enum", "class": _qualified_name(type(value)),
-                "value": _encode(value.value, active)}
     if active is None:
         active = set()
     identity = id(value)
