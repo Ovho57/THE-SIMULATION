@@ -85,9 +85,9 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
             previous = (action_experience or {}).get(action.name, 0.0)
             features = action_features(action, needs, personality, skills, previous)
             learned_quality = neural_model.predict(features)
-            neural_adjustment = (learned_quality - 0.5) * 12.0
-            score += neural_adjustment
             if neural_model.training_examples:
+                neural_adjustment = (learned_quality - 0.5) * 12.0
+                score += neural_adjustment
                 reasons = reasons + (f"neural model estimated outcome quality at {learned_quality:.2f}",)
         ranked.append((score,index,action,reasons))
     ranked.sort(key=lambda item:(item[0],-item[1]),reverse=True)
