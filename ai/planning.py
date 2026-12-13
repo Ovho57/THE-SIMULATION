@@ -70,8 +70,25 @@ class PlanningSystem:
             )
         return tuple(dict.fromkeys(names))
 
-    def start_step(self, plan_id: str, step_id: str, world_time: int) -> None:
-        """Mark a ready step in progress immediately before world execution."""
+    def can_start_step(self, plan_id: str, step_id: str,
+                       available_resources: dict[str, float] | None = None) -> bool:
+        """Check readiness and affordability without reserving or consuming resources."""
+        plan = self._get_plan(plan_id)
+        step = self._get_step(plan, step_id)
+        self.refresh_plan(plan_id)
+        if step.status != StepStatus.READY:
+            return False
+        requirements = step.resource_requirements
+        if not requirements:
+            return True
+        if available_resources is None:
+            return False
+        return all(available_resources.get(name, 0.0) >= amount
+                   for name, amount in requirements.items())
+
+    def start_step(self, plan_id: str, step_id: str, world_time: int,
+                   available_resources: dict[str, float] | None = None) -> None:
+        """Mark a ready, affordable step in progress; the world handles consumption."""
         if world_time < 0:
             raise ValueError("World time cannot be negative.")
         plan = self._get_plan(plan_id)
@@ -81,6 +98,8 @@ class PlanningSystem:
         self.refresh_plan(plan_id)
         if step.status != StepStatus.READY:
             raise ValueError("Only a ready step can be started.")
+        if not self.can_start_step(plan_id, step_id, available_resources):
+            raise ValueError("Step is not affordable with the resources currently available.")
         step.status = StepStatus.IN_PROGRESS
         plan.updated_at = max(plan.updated_at, world_time)
 
@@ -143,11 +162,23 @@ class PlanningSystem:
         review = bool(failed or overdue or no_work_ready)
         return PlanningAssessment(plan.progress, blocked, failed, overdue, review)
 
-    def highest_priority_active_goal(self) -> LongTermGoal | None:
+    def ranked_active_goals(self) -> tuple[LongTermGoal, ...]:
+        """Rank active goals by stated priority, then earlier deadline, then age."""
         active = [goal for goal in self.goals.values()
                   if goal.status == GoalStatus.ACTIVE]
-        return max(active, key=lambda goal: (goal.priority, goal.created_at),
-                   default=None)
+        return tuple(sorted(
+            active,
+            key=lambda goal: (
+                goal.priority,
+                -(goal.deadline if goal.deadline is not None else float("inf")),
+                -goal.created_at,
+            ),
+            reverse=True,
+        ))
+
+    def highest_priority_active_goal(self) -> LongTermGoal | None:
+        ranked = self.ranked_active_goals()
+        return ranked[0] if ranked else None
 
     def _get_plan(self, plan_id: str) -> Plan:
         if plan_id not in self.plans:
