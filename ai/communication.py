@@ -91,6 +91,8 @@ class CommunicationSystem:
             original.speaker_id, original.listener_id, incoming_text,
             original.meaning, original.world_time,
         )
+        if self.dialogue.history and self.dialogue.history[-1] == original:
+            self.dialogue.history[-1] = interpreted_message
         response = self.dialogue.receive(listener.citizen_id, interpreted_message, world_time)
         remembered = self._answer_from_memory(listener, interpreted_message)
         if remembered is not None:
