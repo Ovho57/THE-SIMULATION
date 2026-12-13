@@ -1,12 +1,12 @@
 """Citizen daily decisions driven by world conditions and personal needs."""
 from ai.development import DevelopmentExperience
 from ai.models import ActionOption, NeedType
-from world.engine import WorldEvent
 from world.models import Resource
 
 
 def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
     """Let each citizen choose and experience one action in the current world state."""
+    from world.engine import WorldEvent
     events = []
     for citizen in sorted(world.citizens.values(), key=lambda item: item.citizen_id):
         agent = citizen.agent
