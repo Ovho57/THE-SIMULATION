@@ -73,22 +73,32 @@ class ConversationAndEvaluationTests(unittest.TestCase):
         world, engine = create_founders_world()
         events = engine.tick(2)
         self.assertTrue(any(event.category == "conversation" for event in events))
-        turns = engine.communication.dialogue.conversation_between("c01", "c02")
+        conversation = next(event for event in events if event.category == "conversation")
+        pair_text = conversation.description.split(" discussed ", 1)[0]
+        first_name, second_name = pair_text.split(" and ", 1)
+        by_name = {citizen.agent.name: citizen for citizen in world.citizens.values()}
+        first, second = by_name[first_name], by_name[second_name]
+        turns = engine.communication.dialogue.conversation_between(
+            first.citizen_id, second.citizen_id
+        )
         self.assertEqual(len(turns), 4)
         self.assertTrue(all(turn.text for turn in turns))
         self.assertTrue(any(
             "received_message" in entry.tags
-            for entry in world.citizens["c02"].agent.memory.recent(limit=20)
+            for entry in second.agent.memory.recent(limit=20)
         ))
 
 
     def test_relationship_aware_encounter_updates_private_trust(self):
         world, engine = create_founders_world()
-        first, second = world.citizens["c01"], world.citizens["c02"]
-        before = first.agent.social.relationship(second.citizen_id).interactions
-        engine.tick(2)
-        after = first.agent.social.relationship(second.citizen_id).interactions
-        self.assertGreater(after, before)
+        events = engine.tick(2)
+        conversation = next(event for event in events if event.category == "conversation")
+        pair_text = conversation.description.split(" discussed ", 1)[0]
+        first_name, second_name = pair_text.split(" and ", 1)
+        by_name = {citizen.agent.name: citizen for citizen in world.citizens.values()}
+        first, second = by_name[first_name], by_name[second_name]
+        self.assertEqual(first.agent.social.relationship(second.citizen_id).interactions, 1)
+        self.assertEqual(second.agent.social.relationship(first.citizen_id).interactions, 1)
         self.assertGreater(first.agent.social.relationship(second.citizen_id).familiarity, 0)
         self.assertGreater(second.agent.social.relationship(first.citizen_id).familiarity, 0)
 
