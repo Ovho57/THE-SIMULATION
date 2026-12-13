@@ -46,6 +46,29 @@ class AutonomousTravelTests(unittest.TestCase):
 
 
 class ConversationAndEvaluationTests(unittest.TestCase):
+    def test_daily_social_choice_prioritises_neglected_relationships(self):
+        from world.life import _choose_social_companion
+        world, _ = create_founders_world()
+        citizen = world.citizens["c01"]
+        familiar = world.citizens["c02"]
+        neglected = world.citizens["c03"]
+        for hour in range(5):
+            citizen.agent.social.record_interaction(familiar.citizen_id, 0.5, hour)
+        selected = _choose_social_companion(citizen, [familiar, neglected])
+        self.assertEqual(selected.citizen_id, neglected.citizen_id)
+
+    def test_social_quality_uses_both_citizens_and_is_bounded(self):
+        from world.life import _social_interaction_quality
+        world, _ = create_founders_world()
+        first, second = world.citizens["c01"], world.citizens["c02"]
+        first.agent.emotions.adjust(stress=0.7)
+        second.agent.emotions.adjust(stress=0.5)
+        first.agent.social.record_interaction(second.citizen_id, -0.8, 4)
+        quality = _social_interaction_quality(first, second)
+        self.assertGreaterEqual(quality, -1.0)
+        self.assertLessEqual(quality, 1.0)
+        self.assertLess(quality, 0.35)
+
     def test_world_tick_creates_multi_turn_conversation(self):
         world, engine = create_founders_world()
         events = engine.tick(2)
