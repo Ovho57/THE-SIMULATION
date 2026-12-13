@@ -22,7 +22,7 @@ class LanguageCultureTests(unittest.TestCase):
     def test_personal_lexicon_expands_only_known_words(self):
         lexicon = PersonalLexicon("citizen-2")
         lexicon.learn("ember", "a glowing coal", "The ember is warm.", "teacher")
-        self.assertEqual(lexicon.interpret_text("An ember remains."), "An a glowing coal remains.")
+        self.assertEqual(lexicon.interpret_text("An ember remains."), "A glowing coal remains.")
         self.assertEqual(lexicon.interpret_text("A river remains."), "A river remains.")
 
     def test_community_expression_can_be_translated_both_ways(self):
