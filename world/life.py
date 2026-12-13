@@ -6,6 +6,33 @@ from ai.models import ActionOption, NeedType
 from world.models import Resource, Terrain
 
 
+def _choose_social_companion(citizen, companions):
+    """Prefer the least-maintained relationship, breaking ties by oldest contact."""
+    if not companions:
+        return None
+    def priority(other):
+        relation = citizen.agent.social.relationship(other.citizen_id)
+        return (
+            relation.interactions,
+            relation.last_interaction,
+            relation.familiarity,
+            other.citizen_id,
+        )
+    return min(companions, key=priority)
+
+
+def _social_interaction_quality(first, second):
+    """Estimate a two-sided encounter from empathy, stress and prior trust."""
+    first_relation = first.agent.social.relationship(second.citizen_id)
+    second_relation = second.agent.social.relationship(first.citizen_id)
+    empathy = (first.agent.personality.empathy + second.agent.personality.empathy) / 2
+    stress = (first.agent.emotions.stress + second.agent.emotions.stress) / 2
+    trust = (first_relation.trust + second_relation.trust) / 2
+    familiarity = (first_relation.familiarity + second_relation.familiarity) / 2
+    quality = 0.15 + empathy * 0.35 + trust * 0.2 + familiarity * 0.1 - stress * 0.3
+    return max(-1.0, min(1.0, quality))
+
+
 def _work_context(world, citizen, settlement):
     """Return an occupation task and a context-sensitive success estimate."""
     occupation = citizen.occupation.lower()
@@ -209,8 +236,8 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             outcome = (f"{task}: {detail}; success {success:.2f}; "
                        f"{citizen.occupation} skill now {agent.development.skills.get(citizen.occupation, 0.0):.3f}")
         elif action.name == "Socialise":
-            companion = companions[0]
-            quality = 0.35
+            companion = _choose_social_companion(citizen, companions)
+            quality = _social_interaction_quality(citizen, companion)
             agent.interact_with(companion.agent, quality, "daily life", world_hour)
             before = agent.needs.satisfaction(NeedType.SOCIAL)
             agent.needs.change(NeedType.SOCIAL, 10)
