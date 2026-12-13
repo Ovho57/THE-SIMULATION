@@ -6,12 +6,48 @@ from ai.dialogue import DialogueManager
 from ai.language import Intent, LanguageStyle, MeaningFrame, Utterance
 from ai.text_bubbles import TextBubble, TextBubbleManager
 from ai.agent import CitizenAgent
+from ai.language_culture import LanguageCommunity
 
 
 @dataclass
 class CommunicationSystem:
     dialogue: DialogueManager = field(default_factory=DialogueManager)
     bubbles: TextBubbleManager = field(default_factory=TextBubbleManager)
+    communities: dict[str, LanguageCommunity] = field(default_factory=dict)
+    citizen_communities: dict[str, str] = field(default_factory=dict)
+
+    def register_community(self, community_id: str) -> LanguageCommunity:
+        if not community_id.strip():
+            raise ValueError("Community ID cannot be empty.")
+        return self.communities.setdefault(community_id, LanguageCommunity(community_id))
+
+    def register_citizen(self, citizen_id: str, community_id: str) -> None:
+        if not citizen_id.strip():
+            raise ValueError("Citizen ID cannot be empty.")
+        if community_id not in self.communities:
+            self.register_community(community_id)
+        self.citizen_communities[citizen_id] = community_id
+
+    def teach_word(self, teacher: CitizenAgent, learner: CitizenAgent,
+                   word: str, meaning: str, example: str,
+                   world_time: int = 0, confidence: float | None = None):
+        """Teach a word explicitly; learner trust modestly affects confidence."""
+        self._validate_pair(teacher, learner)
+        if confidence is None:
+            trust = learner.social.relationship(teacher.citizen_id).trust
+            confidence = max(0.1, min(0.9, 0.5 + trust * 0.25))
+        learned = learner.lexicon.learn(
+            word, meaning, example, teacher.citizen_id, confidence
+        )
+        teacher.remember(
+            f"Taught {learner.name} the word '{word}'.",
+            ("language", "teaching", "culture"), 0.0, world_time, "teaching",
+        )
+        learner.remember(
+            f"{teacher.name} taught me '{word}': {meaning}.",
+            ("language", "learning", "culture"), 0.0, world_time, "learning",
+        )
+        return learned
 
     def send(self, speaker: CitizenAgent, listener: CitizenAgent,
              meaning: MeaningFrame, world_time: int,
@@ -21,6 +57,14 @@ class CommunicationSystem:
         utterance = self.dialogue.speak(
             speaker.citizen_id, listener.citizen_id, meaning, world_time, style
         )
+        community_id = self.citizen_communities.get(speaker.citizen_id)
+        community = self.communities.get(community_id) if community_id else None
+        if community is not None:
+            utterance = Utterance(
+                utterance.speaker_id, utterance.listener_id,
+                community.express(utterance.text), utterance.meaning, utterance.world_time,
+            )
+            self.dialogue.history[-1] = utterance
         self._record(speaker, listener, utterance, world_time)
         bubble = self.bubbles.show(
             f"{speaker.citizen_id}:{world_time}:{len(self.dialogue.history)}",
@@ -35,8 +79,20 @@ class CommunicationSystem:
         if original.listener_id != listener.citizen_id or original.speaker_id != speaker.citizen_id:
             raise ValueError("The supplied citizens do not match the original message.")
         style = style or self._style_for(listener, speaker)
-        response = self.dialogue.receive(listener.citizen_id, original, world_time)
-        remembered = self._answer_from_memory(listener, original)
+        incoming_text = original.text
+        speaker_community_id = self.citizen_communities.get(speaker.citizen_id)
+        speaker_community = self.communities.get(speaker_community_id) if speaker_community_id else None
+        standard_text = speaker_community.interpret(incoming_text) if speaker_community else None
+        if standard_text is not None:
+            incoming_text = standard_text
+        else:
+            incoming_text = listener.lexicon.interpret_text(incoming_text)
+        interpreted_message = Utterance(
+            original.speaker_id, original.listener_id, incoming_text,
+            original.meaning, original.world_time,
+        )
+        response = self.dialogue.receive(listener.citizen_id, interpreted_message, world_time)
+        remembered = self._answer_from_memory(listener, interpreted_message)
         if remembered is not None:
             response = Utterance(
                 listener.citizen_id, speaker.citizen_id,
@@ -48,6 +104,13 @@ class CommunicationSystem:
                 response.speaker_id, response.listener_id,
                 self.dialogue.language.generate(response.meaning, style),
                 response.meaning, world_time,
+            )
+        listener_community_id = self.citizen_communities.get(listener.citizen_id)
+        listener_community = self.communities.get(listener_community_id) if listener_community_id else None
+        if listener_community is not None:
+            response = Utterance(
+                response.speaker_id, response.listener_id,
+                listener_community.express(response.text), response.meaning, response.world_time,
             )
         self.dialogue.history[-1] = response
         self._record(listener, speaker, response, world_time)
