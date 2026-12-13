@@ -189,8 +189,9 @@ class PlanningSystem:
         self.refresh_plan(plan_id)
         goal = self._get_goal(plan.goal_id)
         goal.progress = plan.progress
-        if plan.goal_id in self.subgoals:
-            self._refresh_parent_goal(self.subgoals[plan.goal_id].parent_goal_id)
+        parent_id = (self.subgoals[plan.goal_id].parent_goal_id
+                     if plan.goal_id in self.subgoals else plan.goal_id)
+        self._refresh_parent_goal(parent_id)
         return revision
 
     def goal_conflicts(self) -> tuple[tuple[str, str], ...]:
