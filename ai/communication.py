@@ -116,6 +116,8 @@ class CommunicationSystem:
         best = None
         best_score = 0
         for entry in listener.memory.recent(limit=50):
+            if "communication" in entry.tags:
+                continue
             searchable = set(re.findall(
                 r"[a-z]{3,}", (entry.description + " " + " ".join(entry.tags)).casefold()
             ))
