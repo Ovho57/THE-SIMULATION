@@ -1,0 +1,236 @@
+"""World state models for an original medieval fantasy setting."""
+from dataclasses import dataclass, field
+from enum import Enum
+
+
+class Terrain(str, Enum):
+    PLAINS = "plains"
+    FOREST = "forest"
+    HILLS = "hills"
+    MOUNTAIN = "mountain"
+    RIVER = "river"
+    LAKE = "lake"
+    MARSH = "marsh"
+    ROAD = "road"
+
+
+class Climate(str, Enum):
+    TEMPERATE = "temperate"
+    COLD = "cold"
+    DRY = "dry"
+
+
+class Resource(str, Enum):
+    GRAIN = "grain"
+    TIMBER = "timber"
+    STONE = "stone"
+    IRON = "iron"
+    LIVESTOCK = "livestock"
+    COIN = "coin"
+
+
+@dataclass(frozen=True)
+class MapTile:
+    x: int
+    y: int
+    terrain: Terrain
+    passable: bool = True
+    settlement_id: str | None = None
+    road: bool = False
+
+    def __post_init__(self):
+        if self.x < 0 or self.y < 0:
+            raise ValueError("Map coordinates cannot be negative.")
+        if self.terrain == Terrain.MOUNTAIN and self.passable:
+            object.__setattr__(self, "passable", False)
+
+
+@dataclass
+class WorldMap:
+    width: int
+    height: int
+    tiles: dict[tuple[int, int], MapTile] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.width < 1 or self.height < 1:
+            raise ValueError("Map dimensions must be positive.")
+        for (x, y), tile in self.tiles.items():
+            if (x, y) != (tile.x, tile.y) or not self.in_bounds(x, y):
+                raise ValueError("Tile coordinates must match an in-bounds map position.")
+
+    def in_bounds(self, x: int, y: int) -> bool:
+        return 0 <= x < self.width and 0 <= y < self.height
+
+    def tile_at(self, x: int, y: int) -> MapTile:
+        if not self.in_bounds(x, y):
+            raise IndexError("Coordinates are outside the world map.")
+        return self.tiles.get((x, y), MapTile(x, y, Terrain.PLAINS))
+
+    def neighbors(self, x: int, y: int) -> tuple[MapTile, ...]:
+        positions = ((x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y))
+        return tuple(self.tile_at(nx, ny) for nx, ny in positions if self.in_bounds(nx, ny))
+
+    def render_ascii(self) -> str:
+        symbols = {
+            Terrain.PLAINS: ".", Terrain.FOREST: "♣", Terrain.HILLS: "^",
+            Terrain.MOUNTAIN: "▲", Terrain.RIVER: "~", Terrain.LAKE: "O",
+            Terrain.MARSH: "=", Terrain.ROAD: "#",
+        }
+        rows = []
+        for y in range(self.height):
+            row = []
+            for x in range(self.width):
+                tile = self.tile_at(x, y)
+                row.append("C" if tile.settlement_id else ("#" if tile.road else symbols[tile.terrain]))
+            rows.append(" ".join(row))
+        return "\n".join(rows)
+
+
+@dataclass
+class Settlement:
+    settlement_id: str
+    name: str
+    kind: str
+    x: int
+    y: int
+    population: int
+    stores: dict[Resource, float] = field(default_factory=dict)
+    fields: int = 0
+    workshops: int = 0
+    market_days: tuple[int, ...] = (2, 5)
+
+    def __post_init__(self):
+        if not self.settlement_id.strip() or not self.name.strip():
+            raise ValueError("Settlement ID and name are required.")
+        if self.kind not in {"capital", "town", "village", "fort"}:
+            raise ValueError("Unknown settlement kind.")
+        if min(self.x, self.y, self.population, self.fields, self.workshops) < 0:
+            raise ValueError("Settlement counts and coordinates cannot be negative.")
+        for resource, amount in self.stores.items():
+            if not isinstance(resource, Resource) or amount < 0:
+                raise ValueError("Stores require valid resources and non-negative amounts.")
+
+    def stock(self, resource: Resource) -> float:
+        return self.stores.get(resource, 0.0)
+
+    def change_stock(self, resource: Resource, amount: float) -> float:
+        updated = max(0.0, self.stock(resource) + amount)
+        self.stores[resource] = round(updated, 3)
+        return self.stores[resource]
+
+
+@dataclass
+class NobleHouse:
+    house_id: str
+    name: str
+    words: str
+    seat_settlement_id: str
+    treasury: float = 100.0
+    influence: float = 0.5
+    loyalty: float = 0.7
+    allies: set[str] = field(default_factory=set)
+    rivals: set[str] = field(default_factory=set)
+
+    def __post_init__(self):
+        if not all(value.strip() for value in (self.house_id, self.name, self.words, self.seat_settlement_id)):
+            raise ValueError("House identity, words and seat are required.")
+        if self.treasury < 0 or not 0 <= self.influence <= 1 or not 0 <= self.loyalty <= 1:
+            raise ValueError("Invalid house treasury, influence or loyalty.")
+
+
+@dataclass
+class WorldCalendar:
+    year: int = 1
+    day: int = 1
+    hour: int = 6
+    season: str = "spring"
+    hours_per_day: int = 24
+    days_per_year: int = 360
+
+    def __post_init__(self):
+        if self.year < 1 or not 1 <= self.day <= self.days_per_year or not 0 <= self.hour < self.hours_per_day:
+            raise ValueError("Invalid calendar date.")
+
+    def advance_hour(self) -> bool:
+        """Advance one hour; return True when a new day begins."""
+        self.hour += 1
+        if self.hour < self.hours_per_day:
+            return False
+        self.hour = 0
+        self.day += 1
+        if self.day > self.days_per_year:
+            self.day = 1
+            self.year += 1
+        season_index = min(3, ((self.day - 1) * 4) // self.days_per_year)
+        self.season = ("spring", "summer", "autumn", "winter")[season_index]
+        return True
+
+    @property
+    def absolute_hour(self) -> int:
+        return ((self.year - 1) * self.days_per_year + self.day - 1) * self.hours_per_day + self.hour
+
+
+@dataclass
+class WorldCitizen:
+    agent: object
+    settlement_id: str
+    occupation: str = "labourer"
+    household_id: str | None = None
+    x: int | None = None
+    y: int | None = None
+
+    @property
+    def citizen_id(self) -> str:
+        return self.agent.citizen_id
+
+    def __post_init__(self):
+        if not self.settlement_id.strip() or not self.occupation.strip():
+            raise ValueError("Citizen settlement and occupation are required.")
+
+
+@dataclass
+class MedievalWorld:
+    name: str
+    map: WorldMap
+    calendar: WorldCalendar = field(default_factory=WorldCalendar)
+    settlements: dict[str, Settlement] = field(default_factory=dict)
+    houses: dict[str, NobleHouse] = field(default_factory=dict)
+    citizens: dict[str, WorldCitizen] = field(default_factory=dict)
+    chronicles: list[str] = field(default_factory=list)
+    weather: str = "fair"
+
+    def __post_init__(self):
+        if not self.name.strip():
+            raise ValueError("World name cannot be empty.")
+
+    def add_settlement(self, settlement: Settlement) -> None:
+        if settlement.settlement_id in self.settlements:
+            raise ValueError("Settlement already exists.")
+        if not self.map.in_bounds(settlement.x, settlement.y):
+            raise ValueError("Settlement lies outside the map.")
+        self.settlements[settlement.settlement_id] = settlement
+        tile = self.map.tile_at(settlement.x, settlement.y)
+        self.map.tiles[(settlement.x, settlement.y)] = MapTile(
+            tile.x, tile.y, tile.terrain, tile.passable,
+            settlement.settlement_id, tile.road,
+        )
+
+    def add_house(self, house: NobleHouse) -> None:
+        if house.house_id in self.houses:
+            raise ValueError("Noble house already exists.")
+        if house.seat_settlement_id not in self.settlements:
+            raise ValueError("House seat must be an existing settlement.")
+        self.houses[house.house_id] = house
+
+    def add_citizen(self, citizen: WorldCitizen) -> None:
+        if citizen.citizen_id in self.citizens:
+            raise ValueError("Citizen already exists.")
+        if citizen.settlement_id not in self.settlements:
+            raise ValueError("Citizen must belong to an existing settlement.")
+        if citizen.x is None:
+            citizen.x = self.settlements[citizen.settlement_id].x
+        if citizen.y is None:
+            citizen.y = self.settlements[citizen.settlement_id].y
+        if not self.map.in_bounds(citizen.x, citizen.y):
+            raise ValueError("Citizen position is outside the map.")
+        self.citizens[citizen.citizen_id] = citizen
