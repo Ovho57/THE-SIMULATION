@@ -99,6 +99,33 @@ class TestPlanningSystem(unittest.TestCase):
         ))
         self.assertEqual(self.system.ranked_active_goals()[0].goal_id, "health")
 
+    def test_replanning_preserves_completed_work_and_replaces_remaining_steps(self):
+        self.system.start_step("farm-plan", "learn", 1)
+        self.system.record_step_outcome("farm-plan", "learn", True, "Learned", 2)
+        revision = self.system.replan("farm-plan", [
+            PlanStep("rent-land", "Rent suitable land", "rent_land",
+                     "Land rented", "World confirms rental",
+                     dependencies=("learn",))
+        ], "Original land purchase became impossible", 3)
+        plan = self.system.plans["farm-plan"]
+        self.assertEqual(plan.steps[0].status, StepStatus.COMPLETED)
+        self.assertEqual([s.step_id for s in plan.steps], ["learn", "rent-land"])
+        self.assertEqual(plan.steps[1].status, StepStatus.READY)
+        self.assertEqual(revision.reason, "Original land purchase became impossible")
+
+    def test_replanning_refuses_to_discard_in_progress_action(self):
+        self.system.start_step("farm-plan", "learn", 1)
+        with self.assertRaises(ValueError):
+            self.system.replan("farm-plan", [], "Change strategy", 2)
+
+    def test_goal_conflicts_detect_shared_resource_demands(self):
+        self.system.add_goal(LongTermGoal("house", "Build a house", "House built"))
+        self.system.add_plan(Plan("house-plan", "house", [
+            PlanStep("bricks", "Acquire bricks", "buy_bricks", "Bricks",
+                     "World confirms", resource_requirements={"coins": 10})
+        ]))
+        self.assertEqual(self.system.goal_conflicts(), (("farm", "house"),))
+
     def test_subgoal_must_have_existing_parent(self):
         with self.assertRaises(ValueError):
             self.system.add_subgoal(
