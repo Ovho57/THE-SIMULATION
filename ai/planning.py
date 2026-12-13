@@ -125,6 +125,8 @@ class PlanningSystem:
         goal.progress = plan.progress
         if plan.steps and plan.progress == 1.0:
             goal.status = GoalStatus.COMPLETED
+        if plan.goal_id in self.subgoals:
+            self._refresh_parent_goal(self.subgoals[plan.goal_id].parent_goal_id)
         return goal.progress
 
     def retry_failed_step(self, plan_id: str, step_id: str) -> None:
@@ -186,6 +188,8 @@ class PlanningSystem:
         self.refresh_plan(plan_id)
         goal = self._get_goal(plan.goal_id)
         goal.progress = plan.progress
+        if plan.goal_id in self.subgoals:
+            self._refresh_parent_goal(self.subgoals[plan.goal_id].parent_goal_id)
         return revision
 
     def goal_conflicts(self) -> tuple[tuple[str, str], ...]:
@@ -245,6 +249,26 @@ class PlanningSystem:
     def highest_priority_active_goal(self) -> LongTermGoal | None:
         ranked = self.ranked_active_goals()
         return ranked[0] if ranked else None
+
+    def _refresh_parent_goal(self, parent_goal_id: str) -> None:
+        """Aggregate child subgoals and direct plans into their parent goal."""
+        parent = self.goals[parent_goal_id]
+        children = [goal for goal in self.subgoals.values()
+                    if goal.parent_goal_id == parent_goal_id]
+        direct_plans = [plan for plan in self.plans.values()
+                        if plan.goal_id == parent_goal_id and plan.steps]
+        progress_values = [child.progress for child in children]
+        progress_values.extend(plan.progress for plan in direct_plans)
+        if progress_values:
+            parent.progress = sum(progress_values) / len(progress_values)
+        all_children_complete = all(
+            child.status == GoalStatus.COMPLETED for child in children
+        )
+        all_direct_plans_complete = all(
+            plan.progress == 1.0 for plan in direct_plans
+        )
+        if (children or direct_plans) and all_children_complete and all_direct_plans_complete:
+            parent.status = GoalStatus.COMPLETED
 
     def _get_plan(self, plan_id: str) -> Plan:
         if plan_id not in self.plans:
