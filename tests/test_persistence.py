@@ -23,7 +23,12 @@ class WorldPersistenceTests(unittest.TestCase):
         citizen.experience_replay.learn(
             citizen.neural_model, tuple([0.4] * citizen.neural_model.input_count), 0.7
         )
-        travelling = world.citizens["c05"]\n        travelling.destination_settlement_id = "alderkeep"\n        travelling.travel_route = shortest_path(\n            world.map, (travelling.x, travelling.y),\n            (world.settlements["alderkeep"].x, world.settlements["alderkeep"].y),\n        )[1:]
+        travelling = world.citizens["c05"]
+        travelling.destination_settlement_id = "alderkeep"
+        travelling.travel_route = shortest_path(
+            world.map, (travelling.x, travelling.y),
+            (world.settlements["alderkeep"].x, world.settlements["alderkeep"].y),
+        )[1:]
         world.weather = "rain"
         world.chronicles.append("A private test chronicle entry.")
         engine.tick(1)
