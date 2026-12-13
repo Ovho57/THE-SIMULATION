@@ -8,6 +8,8 @@ from world.life import run_citizen_life_cycle
 from world.movement import advance_autonomous_travel
 from ai.communication import CommunicationSystem
 from ai.language import Intent, MeaningFrame
+from world.economy import clear_market
+from world.governance import run_governance
 
 
 @dataclass(frozen=True)
@@ -96,6 +98,15 @@ class WorldEngine:
                     f"The market opens in {settlement.name}.",
                     settlement.settlement_id,
                 ))
+        for event_hour, category, description, settlement_id in run_governance(
+            self.world, world_hour
+        ):
+            events.append(WorldEvent(event_hour, category, description, settlement_id))
+        if any(day in settlement.market_days for settlement in self.world.settlements.values()):
+            for event_hour, category, description, settlement_id in clear_market(
+                self.world, world_hour
+            ):
+                events.append(WorldEvent(event_hour, category, description, settlement_id))
         return events
 
 
