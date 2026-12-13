@@ -111,33 +111,61 @@ class WorldEngine:
 
 
     def _social_encounters(self, world_hour: int) -> list[WorldEvent]:
-        """Hold a short multi-turn conversation between co-located citizens."""
+        """Choose neglected relationships and discuss locally relevant conditions."""
+        from itertools import combinations
+
         groups = {}
         for citizen in self.world.citizens.values():
             groups.setdefault((citizen.x, citizen.y), []).append(citizen)
         events = []
         for group in groups.values():
-            group.sort(key=lambda item: item.citizen_id)
             if len(group) < 2:
                 continue
-            first, second = group[:2]
+            candidates = []
+            for first, second in combinations(group, 2):
+                rel_a = first.agent.social.relationship(second.citizen_id)
+                rel_b = second.agent.social.relationship(first.citizen_id)
+                # Prefer pairs with fewer interactions and longer time since contact.
+                candidates.append((
+                    rel_a.interactions + rel_b.interactions,
+                    max(rel_a.last_interaction, rel_b.last_interaction),
+                    first.citizen_id, second.citizen_id, first, second,
+                ))
+            _, _, _, _, first, second = min(candidates, key=lambda item: item[:4])
             settlement = self.world.settlements[first.settlement_id]
-            if self.world.weather.lower() != "fair":
-                detail = f"The weather is {self.world.weather} around {settlement.name}."
+            grain = settlement.stock(Resource.GRAIN)
+            if grain < settlement.population * 0.5:
+                detail = f"There is too little grain in {settlement.name}; its stores hold {grain:.1f}."
+                topic = "food scarcity"
+            elif self.world.weather.lower() != "fair":
+                detail = f"The weather is {self.world.weather} around {settlement.name}; work may be difficult."
+                topic = "weather and work"
+            elif first.agent.needs.satisfaction(NeedType.SOCIAL) < 45:
+                detail = f"I have not spoken with many people lately in {settlement.name}."
+                topic = "community"
             else:
                 detail = (
-                    f"The stores at {settlement.name} hold "
-                    f"{settlement.stock(Resource.GRAIN):.1f} grain and "
+                    f"The stores at {settlement.name} hold {grain:.1f} grain and "
                     f"{settlement.stock(Resource.TIMBER):.1f} timber."
                 )
+                topic = "settlement stores"
             transcript = self.communication.converse(
                 first.agent, second.agent, MeaningFrame(Intent.CLAIM, detail=detail),
                 world_hour, turns=4,
             )
+            empathy = (first.agent.personality.empathy + second.agent.personality.empathy) / 2
+            stress = (first.agent.emotions.stress + second.agent.emotions.stress) / 2
+            familiarity = (
+                first.agent.social.relationship(second.citizen_id).familiarity
+                + second.agent.social.relationship(first.citizen_id).familiarity
+            ) / 2
+            quality = max(-1.0, min(1.0, 0.2 + empathy * 0.35 + familiarity * 0.15 - stress * 0.25))
+            first.agent.interact_with(second.agent, quality, topic, world_hour)
             events.append(WorldEvent(
                 world_hour, "conversation",
-                f"{first.agent.name} and {second.agent.name} spoke about {settlement.name} "
-                f"({len(transcript)} turns).", first.settlement_id,
+                f"{first.agent.name} and {second.agent.name} discussed {topic} "
+                f"({len(transcript)} turns; social quality {quality:.2f}).",
+                first.settlement_id,
             ))
         return events
 
