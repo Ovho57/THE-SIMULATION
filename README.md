@@ -48,7 +48,7 @@ python -m unittest discover -s tests -v
 1. Build and test the world rules before graphics.
 2. Connect citizen decisions to real world actions and resource costs.
 3. Add household routines, travel, work, social encounters and politics.
-4. Add persistence for the world and citizen state.
+4. Complete and verify persistence for the world and citizen state. (Implemented.)
 5. Build a 2D Pygame renderer with overhead text bubbles.
 6. Add deeper culture, institutions, history and inter-generational change.
 
@@ -151,3 +151,32 @@ rivalry requires repeated negative encounters and low trust. These labels are
 derived from each citizen's own relationship record rather than imposed globally.
 They are early relationship signals, not a complete model of human friendship,
 conflict, reputation or reconciliation.
+
+
+## World persistence
+
+World sessions can now be saved as versioned, human-readable JSON and resumed
+without rebuilding the founding scenario. Saves preserve the map, calendar,
+settlement inventories, noble houses, citizens' needs, emotions, memories,
+beliefs, relationships, goals, plans, development, neural weights, private
+experience replay, dialogue history, text-bubble state, chronicles and the
+world engine's random sequence and event history.
+
+The save writer uses an atomic temporary-file replacement. The loader checks
+the save format and version and only reconstructs classes from the project's
+`ai` and `world` packages; it does not use Python pickle.
+
+Save a new run after 48 simulated hours:
+
+```bash
+python -m world.demo --hours 48 --save saves/vale.json
+```
+
+Resume that exact world for another 24 hours and save it again:
+
+```bash
+python -m world.demo --load saves/vale.json --hours 24 --save saves/vale.json
+```
+
+The JSON save belongs to the user running the simulation and should be kept
+somewhere with enough free storage. Do not edit its internal fields by hand.
