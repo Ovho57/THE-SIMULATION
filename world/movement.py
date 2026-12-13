@@ -64,6 +64,13 @@ def _best_destination(world, citizen):
             for entry in citizen.agent.memory.recent(limit=len(citizen.agent.memory))
             for tag in entry.tags if tag.startswith("visited_settlement:")
         }
+        if current.settlement_id not in visited:
+            visited.add(current.settlement_id)
+            citizen.agent.remember(
+                f"Already know the settlement of {current.name}.",
+                ("travel", "visited_settlement:" + current.settlement_id),
+                0.0, world.calendar.absolute_hour, "known_location",
+            )
         candidates = [
             item for item in world.settlements.values()
             if item.settlement_id != current.settlement_id
