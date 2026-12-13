@@ -1,4 +1,5 @@
 """Citizen daily decisions driven by world conditions and personal needs."""
+from __future__ import annotations
 from ai.development import DevelopmentExperience
 from ai.models import ActionOption, NeedType
 from world.models import Resource
