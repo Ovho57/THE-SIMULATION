@@ -5,6 +5,9 @@ from ai.models import NeedType
 from ai.needs import decay_needs
 from world.models import MedievalWorld, Resource
 from world.life import run_citizen_life_cycle
+from world.movement import advance_autonomous_travel
+from ai.communication import CommunicationSystem
+from ai.language import Intent, MeaningFrame
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,7 @@ class WorldEngine:
         self.events: list[WorldEvent] = []
         self._last_day = world.calendar.day
         self._last_year = world.calendar.year
+        self.communication = CommunicationSystem()
 
     def tick(self, hours: int = 1) -> tuple[WorldEvent, ...]:
         if hours < 1:
@@ -34,8 +38,10 @@ class WorldEngine:
                 decay_needs(citizen.agent.needs, 1.0)
             if day_started:
                 new_events.extend(self._daily_settlement_cycle(absolute_hour))
+            new_events.extend(advance_autonomous_travel(self.world, absolute_hour))
             if absolute_hour % 4 == 0:
                 new_events.extend(run_citizen_life_cycle(self.world, absolute_hour))
+                new_events.extend(self._social_encounters(absolute_hour))
             if self.world.calendar.year != self._last_year:
                 new_events.append(WorldEvent(
                     absolute_hour, "calendar",
@@ -90,6 +96,38 @@ class WorldEngine:
                     f"The market opens in {settlement.name}.",
                     settlement.settlement_id,
                 ))
+        return events
+
+
+    def _social_encounters(self, world_hour: int) -> list[WorldEvent]:
+        """Hold a short multi-turn conversation between co-located citizens."""
+        groups = {}
+        for citizen in self.world.citizens.values():
+            groups.setdefault((citizen.x, citizen.y), []).append(citizen)
+        events = []
+        for group in groups.values():
+            group.sort(key=lambda item: item.citizen_id)
+            if len(group) < 2:
+                continue
+            first, second = group[:2]
+            settlement = self.world.settlements[first.settlement_id]
+            if self.world.weather.lower() != "fair":
+                detail = f"The weather is {self.world.weather} around {settlement.name}."
+            else:
+                detail = (
+                    f"The stores at {settlement.name} hold "
+                    f"{settlement.stock(Resource.GRAIN):.1f} grain and "
+                    f"{settlement.stock(Resource.TIMBER):.1f} timber."
+                )
+            transcript = self.communication.converse(
+                first.agent, second.agent, MeaningFrame(Intent.CLAIM, detail=detail),
+                world_hour, turns=4,
+            )
+            events.append(WorldEvent(
+                world_hour, "conversation",
+                f"{first.agent.name} and {second.agent.name} spoke about {settlement.name} "
+                f"({len(transcript)} turns).", first.settlement_id,
+            ))
         return events
 
     def move_citizen(self, citizen_id: str, x: int, y: int) -> None:
