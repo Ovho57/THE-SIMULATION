@@ -127,6 +127,21 @@ class TestPlanningSystem(unittest.TestCase):
         ]))
         self.assertEqual(self.system.goal_conflicts(), (("farm", "house"),))
 
+    def test_subgoal_completion_rolls_up_to_parent_goal(self):
+        self.system.add_subgoal(SubGoal(
+            "food", "farm", "Secure food production", "Reliable food supply"
+        ))
+        self.system.add_plan(Plan("food-plan", "food", [
+            PlanStep("plant", "Plant crops", "plant_crops", "Crops planted",
+                     "World confirms planting")
+        ]))
+        self.system.start_step("food-plan", "plant", 1)
+        self.system.record_step_outcome(
+            "food-plan", "plant", True, "Crops planted", 2
+        )
+        self.assertEqual(self.system.goals["farm"].progress, 1.0)
+        self.assertEqual(self.system.goals["farm"].status, GoalStatus.COMPLETED)
+
     def test_subgoal_must_have_existing_parent(self):
         with self.assertRaises(ValueError):
             self.system.add_subgoal(
