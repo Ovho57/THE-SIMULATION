@@ -69,6 +69,29 @@ class MedievalWorldTests(unittest.TestCase):
         self.assertEqual((world.citizens["c01"].x, world.citizens["c01"].y), (5, 4))
         self.assertGreater(len(world.citizens["c01"].agent.memory), 0)
 
+
+    def test_world_life_cycle_trains_citizens_from_real_actions(self):
+        world, engine = create_founders_world()
+        citizen = world.citizens["c05"]
+        model = citizen.agent.neural_model
+        before_examples = model.training_examples
+        events = engine.tick(2)  # reaches world hour 8, the first life-cycle slot
+        self.assertEqual(model.training_examples, before_examples + 1)
+        self.assertEqual(citizen.agent.experience_replay.status()["stored_experiences"], 1)
+        self.assertIn("world_action", [tag for memory in citizen.agent.memory.recent(limit=10)
+                                      for tag in memory.tags])
+        self.assertTrue(any(event.category == "citizen_action" for event in events))
+
+    def test_eating_uses_real_settlement_grain(self):
+        world, engine = create_founders_world()
+        citizen = world.citizens["c05"]
+        settlement = world.settlements[citizen.settlement_id]
+        settlement.change_stock(Resource.GRAIN, -19.8)
+        before = settlement.stock(Resource.GRAIN)
+        engine.tick(2)
+        after = settlement.stock(Resource.GRAIN)
+        self.assertLessEqual(after, before)
+
     def test_tick_rejects_zero_hours(self):
         world, engine = create_founders_world()
         with self.assertRaises(ValueError):
