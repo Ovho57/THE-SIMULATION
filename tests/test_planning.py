@@ -1,0 +1,89 @@
+import unittest
+
+from ai.planning import PlanningSystem
+from ai.planning_models import (
+    GoalStatus, LongTermGoal, Plan, PlanRevision, PlanStep, StepStatus, SubGoal
+)
+
+
+class TestPlanningSystem(unittest.TestCase):
+    def setUp(self):
+        self.system = PlanningSystem()
+        self.system.add_goal(LongTermGoal(
+            "farm", "Establish a farm", "A productive operating farm",
+            priority=0.8, created_at=0, deadline=20
+        ))
+        self.system.add_plan(Plan("farm-plan", "farm", [
+            PlanStep("learn", "Learn farming", "study", "Knowledge gained",
+                     "World confirms learning"),
+            PlanStep("land", "Secure land", "acquire_land", "Land secured",
+                     "World confirms land", dependencies=("learn",)),
+        ]))
+
+    def test_plan_initially_exposes_only_prerequisite_free_step(self):
+        plan = self.system.plans["farm-plan"]
+        self.assertEqual([s.step_id for s in plan.ready_steps()], ["learn"])
+        self.assertEqual(plan.steps[0].status, StepStatus.READY)
+        self.assertEqual(plan.steps[1].status, StepStatus.BLOCKED)
+
+    def test_only_world_confirmed_outcome_advances_progress(self):
+        plan = self.system.plans["farm-plan"]
+        self.assertEqual(plan.progress, 0.0)
+        self.system.start_step("farm-plan", "learn", 1)
+        self.assertEqual(plan.progress, 0.0)
+        progress = self.system.record_step_outcome(
+            "farm-plan", "learn", True, "Learning activity completed", 2
+        )
+        self.assertEqual(progress, 0.5)
+        self.assertEqual(plan.steps[1].status, StepStatus.READY)
+
+    def test_failed_step_requests_review_and_can_be_retried(self):
+        self.system.start_step("farm-plan", "learn", 1)
+        self.system.record_step_outcome(
+            "farm-plan", "learn", False, "Learning opportunity unavailable", 2
+        )
+        assessment = self.system.assess_plan("farm-plan", 2)
+        self.assertEqual(assessment.failed_step_ids, ("learn",))
+        self.assertTrue(assessment.recommended_review)
+        self.system.retry_failed_step("farm-plan", "learn")
+        self.assertEqual(self.system.plans["farm-plan"].steps[0].status,
+                         StepStatus.READY)
+
+    def test_cannot_start_blocked_step(self):
+        with self.assertRaises(ValueError):
+            self.system.start_step("farm-plan", "land", 1)
+
+    def test_cannot_record_outcome_before_execution(self):
+        with self.assertRaises(ValueError):
+            self.system.record_step_outcome(
+                "farm-plan", "learn", True, "Not actually attempted", 1
+            )
+
+    def test_completed_plan_completes_goal(self):
+        self.system.start_step("farm-plan", "learn", 1)
+        self.system.record_step_outcome("farm-plan", "learn", True, "Done", 2)
+        self.system.start_step("farm-plan", "land", 3)
+        self.system.record_step_outcome("farm-plan", "land", True, "Done", 4)
+        goal = self.system.goals["farm"]
+        self.assertEqual(goal.progress, 1.0)
+        self.assertEqual(goal.status, GoalStatus.COMPLETED)
+
+    def test_deadline_assessment(self):
+        assessment = self.system.assess_plan("farm-plan", 21)
+        self.assertTrue(assessment.overdue)
+        self.assertTrue(assessment.recommended_review)
+
+    def test_subgoal_must_have_existing_parent(self):
+        with self.assertRaises(ValueError):
+            self.system.add_subgoal(
+                SubGoal("seed", "missing", "Get seeds", "Seeds secured")
+            )
+
+    def test_plan_revision_is_recorded(self):
+        revision = PlanRevision(5, "A new opportunity appeared", ("land",))
+        self.system.revise_plan("farm-plan", revision)
+        self.assertEqual(self.system.plans["farm-plan"].revisions, [revision])
+
+
+if __name__ == "__main__":
+    unittest.main()
