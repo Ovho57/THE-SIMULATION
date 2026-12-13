@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from ai.models import NeedType
-from world.persistence import SaveFormatError, load_world, save_world
+from world.movement import shortest_path\nfrom world.persistence import SaveFormatError, load_world, save_world
 from world.scenario import create_founders_world
 
 
@@ -22,7 +22,7 @@ class WorldPersistenceTests(unittest.TestCase):
         citizen.experience_replay.learn(
             citizen.neural_model, tuple([0.4] * citizen.neural_model.input_count), 0.7
         )
-        world.citizens["c05"].travel_route = [(4, 7), (5, 7)]
+        travelling = world.citizens["c05"]\n        travelling.destination_settlement_id = "alderkeep"\n        travelling.travel_route = shortest_path(\n            world.map, (travelling.x, travelling.y),\n            (world.settlements["alderkeep"].x, world.settlements["alderkeep"].y),\n        )[1:]
         world.weather = "rain"
         world.chronicles.append("A private test chronicle entry.")
         engine.tick(1)
