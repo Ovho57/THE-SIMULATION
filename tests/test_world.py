@@ -79,6 +79,7 @@ class MedievalWorldTests(unittest.TestCase):
         events = engine.tick(2)  # reaches world hour 8, the first life-cycle slot
         self.assertEqual(model.training_examples, before_examples + 1)
         self.assertEqual(citizen.agent.experience_replay.status()["stored_experiences"], 1)
+        self.assertIn("Work", citizen.agent.action_experience)
         self.assertIn("world_action", [tag for memory in citizen.agent.memory.recent(limit=10)
                                       for tag in memory.tags])
         self.assertTrue(any(event.category == "citizen_action" for event in events))
