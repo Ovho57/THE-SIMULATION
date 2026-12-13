@@ -176,12 +176,12 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         social_hours = 17 <= hour < 22
         actions = [
             ActionOption("Rest", need_relief={NeedType.REST: 12},
-                         memory_tags=("rest",)),
+                         memory_tags=("rest",), identity_tags=("rest", "recovery")),
         ]
         if sleeping_hours:
             actions.append(ActionOption(
                 "Sleep", need_relief={NeedType.REST: 28},
-                memory_tags=("sleep", "recovery"),
+                memory_tags=("sleep", "recovery"), identity_tags=("rest", "recovery"),
             ))
         if work_available and work_hours:
             actions.append(ActionOption(
@@ -189,11 +189,12 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
                     NeedType.PURPOSE: 20, NeedType.FINANCIAL: 10,
                 },
                 energy_cost=0.08, memory_tags=("work", task.replace(" ", "_")),
+                identity_tags=("work", citizen.occupation, "craft" if citizen.occupation in {"blacksmith", "weaver"} else "care" if citizen.occupation in {"healer", "herbalist"} else "knowledge" if citizen.occupation in {"scribe", "scout"} else "stewardship" if citizen.occupation == "steward" else "cultivation"),
             ))
         if settlement.stock(Resource.GRAIN) >= 0.2 and (meal_hours or agent.needs.satisfaction(NeedType.FOOD) < 35):
             actions.append(ActionOption(
                 "Eat", need_relief={NeedType.FOOD: 14},
-                memory_tags=("food", "meal"),
+                memory_tags=("food", "meal"), identity_tags=("survival",),
             ))
         companions = [
             other for other in world.citizens.values()
@@ -203,7 +204,7 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         if companions and social_hours:
             actions.append(ActionOption(
                 "Socialise", need_relief={NeedType.SOCIAL: 10},
-                social=True, memory_tags=("social", "interaction"),
+                social=True, memory_tags=("social", "interaction"), identity_tags=("community", "friendship"),
             ))
 
         decision = agent.decide(actions)
