@@ -121,14 +121,11 @@ class PlanningSystem:
         step.status = StepStatus.COMPLETED if success else StepStatus.FAILED
         plan.updated_at = max(plan.updated_at, world_time)
         self.refresh_plan(plan_id)
-        goal = self._get_goal(plan.goal_id)
-        goal.progress = plan.progress
-        if plan.steps and plan.progress == 1.0:
-            goal.status = GoalStatus.COMPLETED
+        self._refresh_goal_progress(plan.goal_id)
         parent_id = (self.subgoals[plan.goal_id].parent_goal_id
                      if plan.goal_id in self.subgoals else plan.goal_id)
         self._refresh_parent_goal(parent_id)
-        return goal.progress
+        return self._get_goal(plan.goal_id).progress
 
     def retry_failed_step(self, plan_id: str, step_id: str) -> None:
         """Allow a failed task to be reconsidered after its plan is reviewed."""
@@ -187,8 +184,7 @@ class PlanningSystem:
         plan.revisions.append(revision)
         plan.updated_at = max(plan.updated_at, world_time)
         self.refresh_plan(plan_id)
-        goal = self._get_goal(plan.goal_id)
-        goal.progress = plan.progress
+        self._refresh_goal_progress(plan.goal_id)
         parent_id = (self.subgoals[plan.goal_id].parent_goal_id
                      if plan.goal_id in self.subgoals else plan.goal_id)
         self._refresh_parent_goal(parent_id)
@@ -252,6 +248,19 @@ class PlanningSystem:
         ranked = self.ranked_active_goals()
         return ranked[0] if ranked else None
 
+    def _refresh_goal_progress(self, goal_id: str) -> None:
+        """Aggregate every plan attached to one goal or subgoal."""
+        goal = self._get_goal(goal_id)
+        plans = [plan for plan in self.plans.values()
+                 if plan.goal_id == goal_id and plan.steps]
+        if not plans:
+            return
+        goal.progress = sum(plan.progress for plan in plans) / len(plans)
+        if all(plan.progress == 1.0 for plan in plans):
+            goal.status = GoalStatus.COMPLETED
+        elif goal.status == GoalStatus.COMPLETED:
+            goal.status = GoalStatus.ACTIVE
+
     def _refresh_parent_goal(self, parent_goal_id: str) -> None:
         """Aggregate child subgoals and direct plans into their parent goal."""
         parent = self.goals[parent_goal_id]
@@ -271,6 +280,8 @@ class PlanningSystem:
         )
         if (children or direct_plans) and all_children_complete and all_direct_plans_complete:
             parent.status = GoalStatus.COMPLETED
+        elif parent.status == GoalStatus.COMPLETED:
+            parent.status = GoalStatus.ACTIVE
 
     def _get_plan(self, plan_id: str) -> Plan:
         if plan_id not in self.plans:
