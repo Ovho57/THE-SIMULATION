@@ -11,12 +11,14 @@ from ai.planning_models import (
 )
 from ai.social import Relationship, SocialMind
 from ai.knowledge import KnowledgeStore, SharedClaim
+from ai.language import Intent, LanguageEngine, LanguageStyle, MeaningFrame, Utterance
+from ai.dialogue import DialogueManager
 from ai.self_model import Metacognition, Reflection, SelfModel
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, Personality, PerceivedEvent)
 
 __all__ = [
-    "ActionOption", "AnomalyObservation", "Belief", "CitizenAgent", "Decision",
+    "ActionOption", "AnomalyObservation", "DialogueManager", "Intent", "LanguageEngine", "LanguageStyle", "MeaningFrame", "Utterance", "Belief", "CitizenAgent", "Decision",
     "DevelopmentExperience", "DevelopmentMind", "DevelopmentRecord",
     "DiscoveryHypothesis", "DiscoveryMind", "EmotionState", "Goal",
     "GoalStatus", "KnowledgeStore", "SharedClaim", "LifeStage", "LongTermGoal", "MemoryConsolidator",
