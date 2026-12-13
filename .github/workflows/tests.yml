@@ -23,3 +23,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Run 90-day citizen learning evaluation
+        run: python -m experiments.learning_evaluation --days 90
