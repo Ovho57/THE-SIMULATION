@@ -126,6 +126,7 @@ class ActionOption:
     memory_tags: tuple[str,...]=()
     social: bool=False
     skill_requirements: Mapping[str,float]=field(default_factory=dict)
+    identity_tags: tuple[str,...]=()
     def __post_init__(self):
         if not self.name.strip(): raise ValueError("Action name cannot be empty.")
         if not 0 <= self.risk <= 1 or not 0 <= self.energy_cost <= 1:
