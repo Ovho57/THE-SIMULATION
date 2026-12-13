@@ -32,13 +32,13 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 - Caregiver-style vocabulary teaching is supported by passing the caregiver's citizen ID as the teacher. The world engine must decide which words children are exposed to and when.
 - Text bubbles are presentation data, not a completed graphical scene. The 2D world renderer and sprite positioning are still required to display them on screen.
 - The world engine must execute actions, advance time, supply available actions/resources and decide when citizens can interact.
-- The neural model is a narrow action-outcome learner, not a general intelligence, language model or pretrained brain. It begins untrained, learns separately for each citizen, and currently keeps its weights in memory only; durable model checkpointing is a future task.
+- The neural model is a narrow action-outcome learner, not a general intelligence, language model or pretrained brain. It now starts from a reproducible prototype checkpoint trained on 3,000 designed scenarios (80 epochs, 240,000 optimizer updates), then learns separately from each citizen's own observed outcomes. Each citizen receives independent mutable copies of the pretrained weights. The checkpoint is a warm start, not a substitute for real world-generated experience.
 - The neural score supplements rather than replaces the explainable decision system. Until a citizen has training examples, it does not alter action scores.
 - Emotion values and self-models are computational state, not evidence that software agents feel or are conscious.
 
 ## Neural model
 
-The network is implemented in `ai/neural.py`. It receives a fixed feature vector describing need urgency, the action's specific need relief, action risk and energy cost, social nature, personality and action-specific personality affinity, skill readiness and previous outcome history. Its output estimates outcome quality from 0 to 1. When an action's result is recorded, the citizen trains its own network on that example. The model is intentionally modest; meaningful behaviour requires many varied experiences and evaluation against held-out scenarios.
+The network is implemented in `ai/neural.py`; its reproducible synthetic pretraining pipeline is `python -m ai.train_neural`, and its current weights are stored in `ai/neural_checkpoint.json`. It receives a fixed feature vector describing need urgency, the action's specific need relief, action risk and energy cost, social nature, personality and action-specific personality affinity, skill readiness and previous outcome history. Its output estimates outcome quality from 0 to 1. When an action's result is recorded, the citizen trains its own network on that example. The model is intentionally modest; the prototype's held-out mean squared error fell from 0.01707654 to 0.00088729 on 500 generated validation scenarios. These figures measure agreement with the designed heuristic labels only; they do not demonstrate real-world intelligence. The world engine still needs to produce and record varied real simulation outcomes for continued citizen-specific learning.
 
 ## Run tests
 
