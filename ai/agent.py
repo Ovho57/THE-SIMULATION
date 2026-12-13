@@ -338,7 +338,9 @@ class CitizenAgent:
                 "relationships":self.social.status(),
                 "knowledge":self.knowledge.status(),
                 "self_model":self.self_model.status(),
-                "identity":self.identity.status(),\n                "lexicon":{word:{"meaning":entry.meaning,"confidence":entry.confidence,"exposures":entry.exposures}\n                           for word,entry in self.lexicon.words.items()},
+                "identity":self.identity.status(),
+                "lexicon":{word:{"meaning":entry.meaning,"confidence":entry.confidence,"exposures":entry.exposures}
+                           for word,entry in self.lexicon.words.items()},
                 "metacognition":self.metacognition.status(),
                 "development":self.development.status(),
                 "neural_model":self.neural_model.status(),
