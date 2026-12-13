@@ -119,6 +119,7 @@ class TestPlanningSystem(unittest.TestCase):
             self.system.replan("farm-plan", [], "Change strategy", 2)
 
     def test_goal_conflicts_detect_shared_resource_demands(self):
+        self.system.plans["farm-plan"].steps[0].resource_requirements["coins"] = 4
         self.system.add_goal(LongTermGoal("house", "Build a house", "House built"))
         self.system.add_plan(Plan("house-plan", "house", [
             PlanStep("bricks", "Acquire bricks", "buy_bricks", "Bricks",
