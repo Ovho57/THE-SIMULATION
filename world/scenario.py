@@ -1,6 +1,7 @@
 """Initial hand-authored setting and founding population."""
 from ai.agent import CitizenAgent
 from ai.models import Personality
+from ai.identity import CitizenBiography, IdentityProfile
 from world.engine import WorldEngine
 from world.models import (
     MapTile, MedievalWorld, NobleHouse, Resource, Settlement, Terrain,
@@ -85,7 +86,33 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
          Personality(openness=.85, diligence=.75, patience=.65)),
     )
     for citizen_id, name, age, occupation, settlement_id, household, personality in founders:
-        agent = CitizenAgent(citizen_id, name, age, personality=personality)
+        biographies = {
+            "c01": ("Alderkeep", ("Mara Vale",), "Learned household responsibility and careful administration."),
+            "c02": ("Alderkeep", ("Edric Vale",), "Grew up valuing care, patience and the health of neighbours."),
+            "c03": ("Thornford", ("Ellyn Reed",), "Raised around metalwork, tools and practical craft."),
+            "c04": ("Thornford", ("Tomas Reed",), "Raised among herb gatherers and local healers."),
+            "c05": ("Willowmere", ("Sella Fen",), "Learned the rhythms of fields, seasons and shared labour."),
+            "c06": ("Willowmere", ("Bram Fen",), "Learned weaving, cooperation and household craft."),
+            "c07": ("Alderkeep", ("Nerys Pike",), "Spent youth exploring roads and observing distant places."),
+            "c08": ("Alderkeep", ("Rowan Pike",), "Grew up preserving records and seeking reliable knowledge."),
+        }
+        profiles = {
+            "c01": ({"stewardship": .9, "order": .8}, {"stewardship": .25, "community": .1}),
+            "c02": ({"care": .95, "community": .8}, {"care": .3, "friendship": .2}),
+            "c03": ({"craft": .9, "work": .7}, {"craft": .3, "work": .15}),
+            "c04": ({"care": .75, "knowledge": .8}, {"care": .2, "knowledge": .25}),
+            "c05": ({"cultivation": .95, "survival": .7}, {"cultivation": .3, "work": .1}),
+            "c06": ({"community": .85, "craft": .8}, {"community": .2, "craft": .25}),
+            "c07": ({"exploration": .9, "knowledge": .75}, {"exploration": .3, "knowledge": .2}),
+            "c08": ({"knowledge": .95, "order": .7}, {"knowledge": .3, "stewardship": .1}),
+        }
+        birthplace, family, upbringing = biographies[citizen_id]
+        values, preferences = profiles[citizen_id]
+        identity = IdentityProfile(
+            biography=CitizenBiography(birthplace, family, upbringing),
+            values=values, preferences=preferences, interests=set(preferences),
+        )
+        agent = CitizenAgent(citizen_id, name, age, personality=personality, identity=identity)
         world.add_citizen(WorldCitizen(agent, settlement_id, occupation, household))
     world.chronicles.append(
         "The first spring of Year 1 dawns in the Vale of Alder."
