@@ -1,5 +1,6 @@
 """A citizen's private cognitive state and decision cycle."""
 from dataclasses import dataclass, field
+from pathlib import Path
 from ai.decision import choose_action
 from ai.discovery import DiscoveryMind
 from ai.development import DevelopmentExperience, DevelopmentMind
@@ -43,7 +44,12 @@ class CitizenAgent:
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
         if not self.name.strip(): raise ValueError("Citizen name cannot be empty.")
         if self.age<0: raise ValueError("Age cannot be negative.")
-        self.neural_model = NeuralActionModel(seed=sum(ord(ch) for ch in self.citizen_id))
+        checkpoint = Path(__file__).with_name("neural_checkpoint.json")
+        self.neural_model = (
+            NeuralActionModel.from_checkpoint(checkpoint, seed=sum(ord(ch) for ch in self.citizen_id))
+            if checkpoint.exists()
+            else NeuralActionModel(seed=sum(ord(ch) for ch in self.citizen_id))
+        )
         if self.development is None:
             self.development = DevelopmentMind(float(self.age))
         elif self.development.age_years < 0:
