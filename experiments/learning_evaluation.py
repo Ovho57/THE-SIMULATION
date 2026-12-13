@@ -96,6 +96,11 @@ def run_evaluation(days: int = 90) -> dict:
     return {
         "days_simulated_per_group": days,
         "world_hours_per_group": days * 24,
+        "world_hours": days * 24,
+        "citizens": adaptive["citizens"],
+        "occupation_comparison": adaptive["occupation_success"],
+        "conversations": adaptive["conversations"],
+        "travel_arrivals": adaptive["travel_arrivals"],
         "adaptive_learning": adaptive,
         "skill_and_neural_learning_disabled_control": fixed,
         "paired_citizen_comparison": paired,
