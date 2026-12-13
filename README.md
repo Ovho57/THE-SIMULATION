@@ -102,3 +102,41 @@ It reports skill changes, neural training examples, travel, conversations and
 early-versus-late work-success samples. This is an evaluation instrument, not
 a claim of demonstrated learning improvement. A controlled baseline and
 multiple repeat runs are still required.
+
+## Daily routines, social dynamics, markets and house governance
+
+Citizen decisions now follow an hourly routine: night recovery is prioritised from
+22:00 through 05:00, work is available during the daytime work block, meals are
+available at meal periods or when hunger is urgent, and social activity is
+available in the evening. Decisions still respond to need urgency rather than
+blindly forcing a timetable, so emergencies can interrupt routine behaviour.
+The world currently resolves agent actions every four hours; this is a coarse
+schedule, not minute-by-minute animation.
+
+Social encounters select less-contacted pairs instead of repeatedly choosing
+the same two people. Conversation topics reflect local scarcity, weather and
+settlement stores. Relationship familiarity and trust are updated separately
+inside each citizen's private social model; interaction quality is influenced
+by empathy, stress and existing familiarity.
+
+Settlement markets now match stock surpluses with deficits. Every completed
+trade moves goods from a seller to a buyer and transfers the corresponding coin
+payment; the market does not create goods or money. Settlements retain reserve
+targets based on population and productive capacity.
+
+Noble houses collect a modest levy from coin actually held at their seat.
+When a seat faces low grain reserves, a house with sufficient treasury can fund
+grain relief from another settlement's genuine surplus. Food scarcity affects
+legitimacy, while treasury and loyalty influence political standing. House
+alliances and rivalries update from their changing political positions. These
+are early deterministic institutions, not a complete feudal legal system.
+
+The evaluation now runs multiple reproducible matched trials. Each adaptive
+group and its control receive the same weather and starting-stock variation.
+The report compares citizen skill gains, work outcomes, neural updates and
+settlement stock changes. Run:
+
+    python -m experiments.learning_evaluation --days 90 --trials 5
+
+A positive measured skill difference is not by itself proof of better decisions,
+a healthy economy or general intelligence; inspect the full trial report.
