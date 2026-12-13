@@ -34,6 +34,34 @@ class NeuralModelTests(unittest.TestCase):
         self.assertEqual(citizen.neural_model.training_examples, 3001)
         self.assertEqual(citizen.status()["neural_model"]["training_examples"], 3001)
 
+
+    def test_experience_replay_is_private_bounded_and_revisits_old_examples(self):
+        from ai.learning import ExperienceReplay
+
+        model = NeuralActionModel(seed=19)
+        replay = ExperienceReplay(capacity=3, replay_count=2, seed=19)
+        features_a = tuple(0.1 for _ in range(INPUT_COUNT))
+        features_b = tuple(0.9 for _ in range(INPUT_COUNT))
+        self.assertEqual(replay.learn(model, features_a, 0.2), 0)
+        self.assertEqual(replay.learn(model, features_b, 0.8), 1)
+        self.assertEqual(replay.status()["stored_experiences"], 2)
+        replay.learn(model, features_a, 0.3)
+        replay.learn(model, features_b, 0.7)
+        self.assertEqual(replay.status()["stored_experiences"], 3)
+        self.assertEqual(replay.status()["capacity"], 3)
+
+    def test_citizen_replay_buffer_learns_only_from_own_recorded_outcomes(self):
+        first = CitizenAgent("replay-one", "First", 25)
+        second = CitizenAgent("replay-two", "Second", 25)
+        action = ActionOption("Rest", need_relief={NeedType.REST: 60})
+        first.decide([action])
+        first.record_outcome("Rest", "rested", emotional_weight=0.8)
+        first.decide([action])
+        first.record_outcome("Rest", "rested again", emotional_weight=0.7)
+        self.assertEqual(first.experience_replay.status()["stored_experiences"], 2)
+        self.assertEqual(second.experience_replay.status()["stored_experiences"], 0)
+        self.assertEqual(first.neural_model.training_examples, 3003)
+
     def test_trained_checkpoint_loads_and_has_low_validation_error(self):
         checkpoint = Path(__file__).parents[1] / "ai" / "neural_checkpoint.json"
         model = NeuralActionModel.from_checkpoint(checkpoint)
