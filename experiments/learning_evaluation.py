@@ -17,6 +17,8 @@ SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:\\.[0-9]+)?)")
 
 def _run_group(days: int, learning_enabled: bool) -> dict:
     world, engine = create_founders_world()
+    initial_neural_examples = {c.citizen_id: c.agent.neural_model.training_examples
+                               for c in world.citizens.values()}
     for citizen in world.citizens.values():
         citizen.agent.learning_enabled = learning_enabled
 
@@ -55,8 +57,8 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
             "occupation": occupation,
             "skill": round(citizen.agent.development.skills.get(occupation, 0.0), 5),
             "work_decisions": decisions[occupation],
-            "neural_updates": citizen.agent.neural_model.training_examples
-                - citizen.agent.neural_model.status().get("pretraining_examples", 0),
+            "online_neural_updates": citizen.agent.neural_model.training_examples
+                - initial_neural_examples[citizen.citizen_id],
         }
 
     comparison = {}
@@ -95,7 +97,7 @@ def run_evaluation(days: int = 90) -> dict:
         "days_simulated_per_group": days,
         "world_hours_per_group": days * 24,
         "adaptive_learning": adaptive,
-        "fixed_learning_control": fixed,
+        "skill_and_neural_learning_disabled_control": fixed,
         "paired_citizen_comparison": paired,
         "interpretation": (
             "This is a deterministic paired pilot, not a broad scientific proof. "
