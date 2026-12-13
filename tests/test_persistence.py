@@ -25,7 +25,7 @@ class WorldPersistenceTests(unittest.TestCase):
         world.citizens["c05"].travel_route = [(4, 7), (5, 7)]
         world.weather = "rain"
         world.chronicles.append("A private test chronicle entry.")
-        engine.events.extend(engine.tick(1))
+        engine.tick(1)
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "vale.json"
