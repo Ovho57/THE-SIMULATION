@@ -5,6 +5,7 @@ responsible for validating and executing actions and reporting outcomes.
 """
 from dataclasses import dataclass, field
 from enum import Enum
+from math import isfinite
 
 
 class GoalStatus(str, Enum):
@@ -90,6 +91,7 @@ class PlanStep:
     status: StepStatus = StepStatus.BLOCKED
     attempts: int = 0
     outcome_notes: list[str] = field(default_factory=list)
+    resource_requirements: dict[str, float] = field(default_factory=dict)
 
     def __post_init__(self):
         if not self.step_id.strip():
@@ -104,6 +106,9 @@ class PlanStep:
             raise ValueError("Step dependencies cannot contain duplicates.")
         if self.attempts < 0:
             raise ValueError("Attempt count cannot be negative.")
+        for resource, amount in self.resource_requirements.items():
+            if not resource.strip() or not isfinite(amount) or amount < 0:
+                raise ValueError("Resource requirements need non-empty names and finite, non-negative amounts.")
 
 
 @dataclass
