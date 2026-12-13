@@ -1,5 +1,6 @@
 """Deterministic world clock, needs, harvest and settlement economy."""
 from dataclasses import dataclass
+import random
 
 from ai.models import NeedType
 from ai.needs import decay_needs
@@ -22,8 +23,9 @@ class WorldEvent:
 
 class WorldEngine:
     """Advances world time and applies simple, inspectable world rules."""
-    def __init__(self, world: MedievalWorld):
+    def __init__(self, world: MedievalWorld, seed: int | None = None):
         self.world = world
+        self.random = random.Random(seed)
         self.events: list[WorldEvent] = []
         self._last_day = world.calendar.day
         self._last_year = world.calendar.year
@@ -119,21 +121,32 @@ class WorldEngine:
         groups = {}
         for citizen in self.world.citizens.values():
             groups.setdefault((citizen.x, citizen.y), []).append(citizen)
+        # The order of encounters and equally suitable companions varies between
+        # runs. A supplied seed keeps experiments reproducible.
+        locations = list(groups.values())
+        self.random.shuffle(locations)
         events = []
-        for group in groups.values():
+        for group in locations:
             if len(group) < 2:
                 continue
             candidates = []
             for first, second in combinations(group, 2):
                 rel_a = first.agent.social.relationship(second.citizen_id)
                 rel_b = second.agent.social.relationship(first.citizen_id)
-                # Prefer pairs with fewer interactions and longer time since contact.
-                candidates.append((
-                    rel_a.interactions + rel_b.interactions,
-                    max(rel_a.last_interaction, rel_b.last_interaction),
-                    first.citizen_id, second.citizen_id, first, second,
-                ))
-            _, _, _, _, first, second = min(candidates, key=lambda item: item[:4])
+                neglect = max(rel_a.last_interaction, rel_b.last_interaction)
+                interaction_count = rel_a.interactions + rel_b.interactions
+                social_urgency = (
+                    100 - first.agent.needs.satisfaction(NeedType.SOCIAL)
+                    + 100 - second.agent.needs.satisfaction(NeedType.SOCIAL)
+                ) / 2
+                # Lower interaction history and longer neglect are preferred;
+                # social need adds a citizen-specific reason to seek company.
+                score = (social_urgency * 0.35) - (interaction_count * 8) - (neglect * 0.001)
+                candidates.append((score, first, second))
+            best_score = max(item[0] for item in candidates)
+            best_pairs = [(first, second) for score, first, second in candidates
+                          if abs(score - best_score) < 1e-9]
+            first, second = self.random.choice(best_pairs)
             settlement = self.world.settlements[first.settlement_id]
             grain = settlement.stock(Resource.GRAIN)
             if grain < settlement.population * 0.5:
@@ -142,15 +155,20 @@ class WorldEngine:
             elif self.world.weather.lower() != "fair":
                 detail = f"The weather is {self.world.weather} around {settlement.name}; work may be difficult."
                 topic = "weather and work"
-            elif first.agent.needs.satisfaction(NeedType.SOCIAL) < 45:
-                detail = f"I have not spoken with many people lately in {settlement.name}."
-                topic = "community"
             else:
-                detail = (
-                    f"The stores at {settlement.name} hold {grain:.1f} grain and "
-                    f"{settlement.stock(Resource.TIMBER):.1f} timber."
-                )
-                topic = "settlement stores"
+                # A small topic set is selected from the citizens' current state,
+                # rather than always defaulting to settlement inventory.
+                possible_topics = [
+                    ("community", f"I have been thinking about how people are getting along in {settlement.name}."),
+                    ("work and craft", f"How has your work been going lately? I have been occupied with my {first.occupation} duties."),
+                    ("settlement stores", f"The stores at {settlement.name} hold {grain:.1f} grain and {settlement.stock(Resource.TIMBER):.1f} timber."),
+                ]
+                if (first.agent.needs.satisfaction(NeedType.SOCIAL) < 55
+                        or second.agent.needs.satisfaction(NeedType.SOCIAL) < 55):
+                    possible_topics.append(("companionship", "It has been a while since I had a proper conversation."))
+                if first.agent.personality.openness + second.agent.personality.openness > 1.1:
+                    possible_topics.append(("local news and ideas", "Have you heard anything interesting from beyond our settlement?"))
+                topic, detail = self.random.choice(possible_topics)
             transcript = self.communication.converse(
                 first.agent, second.agent, MeaningFrame(Intent.CLAIM, detail=detail),
                 world_hour, turns=4,
