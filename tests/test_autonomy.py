@@ -121,8 +121,10 @@ class ConversationAndEvaluationTests(unittest.TestCase):
         relation = mind.record_interaction("c02", -0.9, 1)
         self.assertEqual(relation.stage, "acquaintance")
         relation = mind.record_interaction("c02", -0.9, 2)
+        self.assertEqual(relation.stage, "acquaintance")
+        relation = mind.record_interaction("c02", -0.9, 3)
         self.assertEqual(relation.stage, "rival")
-        self.assertEqual(relation.negative_interactions, 2)
+        self.assertEqual(relation.negative_interactions, 3)
 
     def test_mixed_encounters_update_separate_positive_and_negative_history(self):
         from ai.social import SocialMind
