@@ -16,7 +16,7 @@ INPUT_COUNT = 33
 def action_features(action: ActionOption, needs: NeedState, personality: Personality,
                     skills: dict[str, float] | None = None,
                     previous_outcome: float = 0.0) -> tuple[float, ...]:
-    """Encode an available action and the citizen's current state as 19 bounded inputs."""
+    """Encode an available action and the citizen's current state as 33 bounded inputs."""
     values = [needs.urgency(need) / 100.0 for need in needs.values]
     values.extend((action.need_relief.get(need, 0.0) + 100.0) / 200.0
                   for need in needs.values)
