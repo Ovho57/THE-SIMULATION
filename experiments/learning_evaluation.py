@@ -10,6 +10,7 @@ import json
 import re
 from collections import defaultdict
 
+from world.models import Resource
 from world.scenario import create_founders_world
 
 SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:[.][0-9]+)?)")
@@ -22,7 +23,7 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
     initial_skill = {c.citizen_id: c.agent.development.skills.get(c.occupation, 0.0)
                      for c in citizens}
     initial_stocks = {
-        sid: {resource.value: settlement.stock(resource) for resource in settlement.inventory}
+        sid: {resource.value: settlement.stock(resource) for resource in Resource}
         for sid, settlement in world.settlements.items()
     }
     for citizen in citizens:
