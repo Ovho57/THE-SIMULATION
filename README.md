@@ -140,3 +140,14 @@ settlement stock changes. Run:
 
 A positive measured skill difference is not by itself proof of better decisions,
 a healthy economy or general intelligence; inspect the full trial report.
+
+
+### Relationship development
+
+Personal relationship records now classify encounters as positive or negative and
+derive a cautious social stage: stranger, acquaintance, friend or rival. Friendship
+requires several positive encounters, growing familiarity and sustained trust;
+rivalry requires repeated negative encounters and low trust. These labels are
+derived from each citizen's own relationship record rather than imposed globally.
+They are early relationship signals, not a complete model of human friendship,
+conflict, reputation or reconciliation.
