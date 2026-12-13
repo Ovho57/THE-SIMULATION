@@ -1,9 +1,9 @@
-"""Paired learning-vs-fixed-policy evaluation for the Vale of Alder.
+"""Paired adaptive-learning versus fixed-learning evaluation.
 
 Run: python -m experiments.learning_evaluation --days 90
-Both groups start from the same deterministic founder scenario. The control
-group still acts and experiences the same world rules, but its adaptive skill,
-action-outcome and online neural updates are disabled.
+Both groups use the same deterministic founder scenario. The control disables
+adaptive skill, action-outcome and online neural updates; episodic memories and
+emotional changes remain active in both groups.
 """
 import argparse
 import json
@@ -12,19 +12,24 @@ from collections import defaultdict
 
 from world.scenario import create_founders_world
 
-SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:\\.[0-9]+)?)")
+SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:[.][0-9]+)?)")
 
 
 def _run_group(days: int, learning_enabled: bool) -> dict:
     world, engine = create_founders_world()
-    initial_neural_examples = {c.citizen_id: c.agent.neural_model.training_examples
-                               for c in world.citizens.values()}
-    for citizen in world.citizens.values():
+    citizens = list(world.citizens.values())
+    initial_neural = {c.citizen_id: c.agent.neural_model.training_examples for c in citizens}
+    initial_skill = {c.citizen_id: c.agent.development.skills.get(c.occupation, 0.0)
+                     for c in citizens}
+    initial_stocks = {
+        sid: {resource.value: settlement.stock(resource) for resource in settlement.inventory}
+        for sid, settlement in world.settlements.items()
+    }
+    for citizen in citizens:
         citizen.agent.learning_enabled = learning_enabled
 
     total_hours = days * world.calendar.hours_per_day
-    early_end = max(1, total_hours // 4)
-    late_start = total_hours * 3 // 4
+    early_end, late_start = max(1, total_hours // 4), total_hours * 3 // 4
     samples = {"early": defaultdict(list), "late": defaultdict(list)}
     decisions = defaultdict(int)
     travel_arrivals = conversations = 0
@@ -37,42 +42,55 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
                 conversations += 1
             elif event.category == "citizen_action":
                 match = SUCCESS_PATTERN.search(event.description)
-                if not match:
+                if match is None:
                     continue
-                citizen = next((c for c in world.citizens.values()
-                                if c.agent.name in event.description), None)
+                citizen = next((c for c in citizens
+                                if event.description.startswith(f"{c.agent.name} chose")), None)
                 if citizen is None:
                     continue
-                decisions[citizen.occupation] += 1
-                bucket = "early" if elapsed <= early_end else (
-                    "late" if elapsed >= late_start else None
-                )
+                decisions[citizen.citizen_id] += 1
+                bucket = ("early" if elapsed <= early_end else
+                          "late" if elapsed >= late_start else None)
                 if bucket:
-                    samples[bucket][citizen.occupation].append(float(match.group(1)))
+                    samples[bucket][citizen.citizen_id].append(float(match.group(1)))
 
     citizen_results = {}
-    for citizen in world.citizens.values():
-        occupation = citizen.occupation
+    for citizen in citizens:
+        start = initial_skill[citizen.citizen_id]
+        end = citizen.agent.development.skills.get(citizen.occupation, 0.0)
         citizen_results[citizen.citizen_id] = {
-            "occupation": occupation,
-            "initial_skill": round(initial_skills[citizen.citizen_id], 5),\n            "skill": round(citizen.agent.development.skills.get(occupation, 0.0), 5),\n            "skill_gain": round(citizen.agent.development.skills.get(occupation, 0.0)\n                                - initial_skills[citizen.citizen_id], 5),
-            "work_decisions": decisions[occupation],
-            "online_neural_updates": citizen.agent.neural_model.training_examples
-                - initial_neural_examples[citizen.citizen_id],
+            "occupation": citizen.occupation,
+            "initial_skill": round(start, 5),
+            "skill": round(end, 5),
+            "skill_gain": round(end - start, 5),
+            "work_decisions": decisions[citizen.citizen_id],
+            "online_neural_updates": (
+                citizen.agent.neural_model.training_examples - initial_neural[citizen.citizen_id]
+            ),
+            "early_success_mean": (
+                round(sum(samples["early"][citizen.citizen_id]) /
+                      len(samples["early"][citizen.citizen_id]), 5)
+                if samples["early"][citizen.citizen_id] else None
+            ),
+            "late_success_mean": (
+                round(sum(samples["late"][citizen.citizen_id]) /
+                      len(samples["late"][citizen.citizen_id]), 5)
+                if samples["late"][citizen.citizen_id] else None
+            ),
         }
 
-    comparison = {}
-    for occupation in sorted(set(samples["early"]) | set(samples["late"])):
-        early, late = samples["early"][occupation], samples["late"][occupation]
-        comparison[occupation] = {
-            "early_mean": round(sum(early) / len(early), 5) if early else None,
-            "late_mean": round(sum(late) / len(late), 5) if late else None,
-            "early_n": len(early),
-            "late_n": len(late),
-        }
+    final_stocks = {
+        sid: {resource.value: settlement.stock(resource) for resource in settlement.inventory}
+        for sid, settlement in world.settlements.items()
+    }
+    stock_changes = {
+        sid: {key: round(final_stocks[sid].get(key, 0.0) - value, 5)
+              for key, value in stocks.items()}
+        for sid, stocks in initial_stocks.items()
+    }
     return {
         "citizens": citizen_results,
-        "occupation_success": comparison,
+        "settlement_stock_changes": stock_changes,
         "travel_arrivals": travel_arrivals,
         "conversations": conversations,
     }
@@ -82,33 +100,26 @@ def run_evaluation(days: int = 90) -> dict:
     if days < 1:
         raise ValueError("days must be at least one.")
     adaptive = _run_group(days, True)
-    fixed = _run_group(days, False)
-    paired = {}
-    for citizen_id, learned in adaptive["citizens"].items():
-        control = fixed["citizens"][citizen_id]
-        paired[citizen_id] = {
-            "occupation": learned["occupation"],
-            "adaptive_initial_skill": learned["initial_skill"],\n            "adaptive_final_skill": learned["skill"],\n            "adaptive_skill_gain": learned["skill_gain"],
-            "fixed_initial_skill": control["initial_skill"],\n            "fixed_final_skill": control["skill"],\n            "fixed_skill_gain": control["skill_gain"],
-            "adaptive_work_decisions": learned["work_decisions"],
-            "fixed_work_decisions": control["work_decisions"],
+    control = _run_group(days, False)
+    paired = {
+        citizen_id: {
+            "occupation": adaptive["citizens"][citizen_id]["occupation"],
+            "adaptive": adaptive["citizens"][citizen_id],
+            "control": control["citizens"][citizen_id],
         }
+        for citizen_id in adaptive["citizens"]
+    }
     return {
         "days_simulated_per_group": days,
-        "world_hours_per_group": days * 24,
         "world_hours": days * 24,
-        "citizens": adaptive["citizens"],
-        "occupation_comparison": adaptive["occupation_success"],
-        "conversations": adaptive["conversations"],
-        "travel_arrivals": adaptive["travel_arrivals"],\n        "adaptive_stock_changes": adaptive["settlement_stock_changes"],\n        "control_stock_changes": fixed["settlement_stock_changes"],
         "adaptive_learning": adaptive,
-        "skill_and_neural_learning_disabled_control": fixed,
+        "learning_disabled_control": control,
         "paired_citizen_comparison": paired,
         "interpretation": (
-            "This is a deterministic paired pilot, not a broad scientific proof. "
-            "Compare matched citizens and occupation outcomes. Run multiple "
-            "starting conditions and seeds, and add resource/output metrics "
-            "before concluding that learning improves society."
+            "A deterministic paired pilot, not scientific proof. Compare matched "
+            "citizen skill gains, early/late work outcomes and settlement stock "
+            "changes. Repeat across multiple starting conditions and seeds before "
+            "claiming general improvement."
         ),
     }
 
@@ -121,7 +132,7 @@ def main():
     rendered = json.dumps(run_evaluation(args.days), indent=2, sort_keys=True)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as handle:
-            handle.write(rendered + "\\n")
+            handle.write(rendered + chr(10))
     print(rendered)
 
 
