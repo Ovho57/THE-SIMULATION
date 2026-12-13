@@ -1,0 +1,115 @@
+"""A tiny online-trained neural network for citizen action evaluation.
+
+Pure Python implementation: one hidden layer, tanh activations and SGD.
+It learns from an agent's own observed action outcomes; it is not pretrained.
+"""
+from __future__ import annotations
+
+import math
+import random
+from ai.models import ActionOption, NeedState, Personality
+
+
+INPUT_COUNT = 19
+
+
+def action_features(action: ActionOption, needs: NeedState, personality: Personality,
+                    skills: dict[str, float] | None = None,
+                    previous_outcome: float = 0.0) -> tuple[float, ...]:
+    """Encode an available action and the citizen's current state as 19 bounded inputs."""
+    values = [needs.urgency(need) / 100.0 for need in needs.values]
+    values.extend((action.risk, action.energy_cost, 1.0 if action.social else 0.0))
+    values.extend(personality.as_dict().values())
+    learned_skills = skills or {}
+    if action.skill_requirements:
+        readiness = sum(
+            min(1.0, learned_skills.get(domain, 0.0) / max(required, 0.01))
+            for domain, required in action.skill_requirements.items()
+        ) / len(action.skill_requirements)
+    else:
+        readiness = 0.5
+    values.append(readiness)
+    values.append(max(0.0, min(1.0, (previous_outcome + 1.0) / 2.0)))
+    if len(values) != INPUT_COUNT:
+        raise RuntimeError(f"Expected {INPUT_COUNT} features, got {len(values)}")
+    return tuple(max(0.0, min(1.0, float(value))) for value in values)
+
+
+class NeuralActionModel:
+    """A per-citizen multilayer perceptron trained incrementally from experience."""
+
+    def __init__(self, input_count: int = INPUT_COUNT, hidden_count: int = 8,
+                 learning_rate: float = 0.08, seed: int = 0):
+        if input_count != INPUT_COUNT:
+            raise ValueError(f"input_count must be {INPUT_COUNT}")
+        if hidden_count < 1 or learning_rate <= 0:
+            raise ValueError("hidden_count and learning_rate must be positive")
+        self.input_count = input_count
+        self.hidden_count = hidden_count
+        self.learning_rate = learning_rate
+        rng = random.Random(seed)
+        scale = 1.0 / math.sqrt(input_count)
+        self.w1 = [[rng.uniform(-scale, scale) for _ in range(input_count)]
+                   for _ in range(hidden_count)]
+        self.b1 = [0.0] * hidden_count
+        self.w2 = [rng.uniform(-scale, scale) for _ in range(hidden_count)]
+        self.b2 = 0.0
+        self.training_examples = 0
+        self.last_loss = 0.0
+
+    @staticmethod
+    def _sigmoid(value: float) -> float:
+        value = max(-30.0, min(30.0, value))
+        return 1.0 / (1.0 + math.exp(-value))
+
+    def _forward(self, features: tuple[float, ...]):
+        if len(features) != self.input_count:
+            raise ValueError(f"Expected {self.input_count} input features")
+        hidden = [
+            math.tanh(sum(weight * value for weight, value in zip(row, features)) + bias)
+            for row, bias in zip(self.w1, self.b1)
+        ]
+        output = self._sigmoid(sum(w * h for w, h in zip(self.w2, hidden)) + self.b2)
+        return hidden, output
+
+    def predict(self, features: tuple[float, ...]) -> float:
+        """Return predicted outcome quality from 0 (poor) to 1 (good)."""
+        return self._forward(tuple(features))[1]
+
+    def train(self, features: tuple[float, ...], target: float,
+              epochs: int = 24) -> float:
+        """Train on one observed outcome and return the final squared error."""
+        if not 0.0 <= target <= 1.0:
+            raise ValueError("target must be between 0 and 1")
+        if epochs < 1:
+            raise ValueError("epochs must be at least 1")
+        features = tuple(features)
+        for _ in range(epochs):
+            hidden, output = self._forward(features)
+            error = output - target
+            delta_out = 2.0 * error * output * (1.0 - output)
+            old_w2 = self.w2[:]
+            for index in range(self.hidden_count):
+                self.w2[index] -= self.learning_rate * delta_out * hidden[index]
+            self.b2 -= self.learning_rate * delta_out
+            for index in range(self.hidden_count):
+                delta_hidden = delta_out * old_w2[index] * (1.0 - hidden[index] ** 2)
+                for feature_index, value in enumerate(features):
+                    self.w1[index][feature_index] -= (
+                        self.learning_rate * delta_hidden * value
+                    )
+                self.b1[index] -= self.learning_rate * delta_hidden
+        self.training_examples += 1
+        self.last_loss = (self.predict(features) - target) ** 2
+        return self.last_loss
+
+    def status(self) -> dict:
+        return {
+            "type": "one-hidden-layer multilayer perceptron",
+            "input_count": self.input_count,
+            "hidden_count": self.hidden_count,
+            "output_count": 1,
+            "training_examples": self.training_examples,
+            "last_loss": round(self.last_loss, 6),
+            "learning_rate": self.learning_rate,
+        }
