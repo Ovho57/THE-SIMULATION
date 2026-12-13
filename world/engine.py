@@ -40,6 +40,8 @@ class WorldEngine:
                 decay_needs(citizen.agent.needs, 1.0)
             if day_started:
                 new_events.extend(self._daily_settlement_cycle(absolute_hour))
+                for citizen in self.world.citizens.values():
+                    citizen.agent.consolidate_memories()
             new_events.extend(advance_autonomous_travel(self.world, absolute_hour))
             if absolute_hour % 4 == 0:
                 new_events.extend(run_citizen_life_cycle(self.world, absolute_hour))
