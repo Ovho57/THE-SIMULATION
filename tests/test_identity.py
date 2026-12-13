@@ -80,7 +80,7 @@ class CitizenIdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "identity-save.json"
             save_world(world, engine, path)
-            loaded_world, _ = load_world(path)
+            loaded_world, loaded_engine = load_world(path)
         restored = loaded_world.citizens["c05"].agent.identity
         restored_lexicon = loaded_world.citizens["c05"].agent.lexicon
         self.assertEqual(restored.biography, citizen.identity.biography)
@@ -88,6 +88,8 @@ class CitizenIdentityTests(unittest.TestCase):
         self.assertEqual(restored.preferences, citizen.identity.preferences)
         self.assertEqual(restored.history, citizen.identity.history)
         self.assertEqual(restored_lexicon.meaning_of("harvest"), "gathering ripe crops")
+        self.assertIn("willowmere", loaded_engine.communication.communities)
+        self.assertEqual(loaded_engine.communication.citizen_communities["c05"], "willowmere")
 
     def test_identity_status_is_inspectable(self):
         status = IdentityProfile().status()
