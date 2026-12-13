@@ -196,7 +196,7 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             gain = agent.needs.satisfaction(NeedType.PURPOSE) - before
             emotional_weight = max(-0.35, min(0.65, (success - 0.5) * 0.8 + gain / 40.0))
             outcome = (f"{task}: {detail}; success {success:.2f}; "
-                       f"{citizen.occupation} skill now {agent.development.skills[citizen.occupation]:.3f}")
+                       f"{citizen.occupation} skill now {agent.development.skills.get(citizen.occupation, 0.0):.3f}")
         elif action.name == "Socialise":
             companion = companions[0]
             quality = 0.35
