@@ -56,6 +56,20 @@ class PlanningSystem:
                 ready.append(step.step_id)
         return tuple(ready)
 
+    def ready_action_names(self) -> tuple[str, ...]:
+        """Return world action names that advance currently ready plan steps."""
+        names = []
+        for plan_id, plan in self.plans.items():
+            goal = self._get_goal(plan.goal_id)
+            if goal.status != GoalStatus.ACTIVE:
+                continue
+            self.refresh_plan(plan_id)
+            names.extend(
+                step.action_name for step in plan.steps
+                if step.status == StepStatus.READY
+            )
+        return tuple(dict.fromkeys(names))
+
     def start_step(self, plan_id: str, step_id: str, world_time: int) -> None:
         """Mark a ready step in progress immediately before world execution."""
         if world_time < 0:
