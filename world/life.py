@@ -142,18 +142,28 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         agent = citizen.agent
         settlement = world.settlements[citizen.settlement_id]
         task, work_available, _ = _work_context(world, citizen, settlement)
+        hour = world.calendar.hour
+        sleeping_hours = hour >= 22 or hour < 6
+        work_hours = 7 <= hour < 16
+        meal_hours = hour in {6, 12, 18}
+        social_hours = 17 <= hour < 22
         actions = [
             ActionOption("Rest", need_relief={NeedType.REST: 12},
                          memory_tags=("rest",)),
         ]
-        if work_available:
+        if sleeping_hours:
+            actions.append(ActionOption(
+                "Sleep", need_relief={NeedType.REST: 28},
+                memory_tags=("sleep", "recovery"),
+            ))
+        if work_available and work_hours:
             actions.append(ActionOption(
                 "Work", need_relief={
                     NeedType.PURPOSE: 20, NeedType.FINANCIAL: 10,
                 },
                 energy_cost=0.08, memory_tags=("work", task.replace(" ", "_")),
             ))
-        if settlement.stock(Resource.GRAIN) >= 0.2:
+        if settlement.stock(Resource.GRAIN) >= 0.2 and (meal_hours or agent.needs.satisfaction(NeedType.FOOD) < 35):
             actions.append(ActionOption(
                 "Eat", need_relief={NeedType.FOOD: 14},
                 memory_tags=("food", "meal"),
@@ -163,7 +173,7 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             if other.citizen_id != citizen.citizen_id
             and other.x == citizen.x and other.y == citizen.y
         ]
-        if companions:
+        if companions and social_hours:
             actions.append(ActionOption(
                 "Socialise", need_relief={NeedType.SOCIAL: 10},
                 social=True, memory_tags=("social", "interaction"),
@@ -173,12 +183,13 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         action = decision.action
         emotional_weight = 0.0
         outcome = ""
-        if action.name == "Rest":
+        if action.name in {"Rest", "Sleep"}:
             before = agent.needs.satisfaction(NeedType.REST)
-            agent.needs.change(NeedType.REST, 12)
+            recovery = 28 if action.name == "Sleep" else 12
+            agent.needs.change(NeedType.REST, recovery)
             gain = agent.needs.satisfaction(NeedType.REST) - before
             emotional_weight = min(0.8, gain / 15.0)
-            outcome = f"rest restored {gain:.1f} rest"
+            outcome = f"{action.name.lower()} restored {gain:.1f} rest"
         elif action.name == "Eat":
             settlement.change_stock(Resource.GRAIN, -0.2)
             before = agent.needs.satisfaction(NeedType.FOOD)
