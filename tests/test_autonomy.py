@@ -58,6 +58,17 @@ class ConversationAndEvaluationTests(unittest.TestCase):
             for entry in world.citizens["c02"].agent.memory.recent(limit=20)
         ))
 
+
+    def test_relationship_aware_encounter_updates_private_trust(self):
+        world, engine = create_founders_world()
+        first, second = world.citizens["c01"], world.citizens["c02"]
+        before = first.agent.social.relationship(second.citizen_id).interactions
+        engine.tick(2)
+        after = first.agent.social.relationship(second.citizen_id).interactions
+        self.assertGreater(after, before)
+        self.assertGreater(first.agent.social.relationship(second.citizen_id).familiarity, 0)
+        self.assertGreater(second.agent.social.relationship(first.citizen_id).familiarity, 0)
+
     def test_long_run_evaluation_returns_comparable_measurements(self):
         from experiments.learning_evaluation import run_evaluation
         report = run_evaluation(days=2)
