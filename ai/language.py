@@ -115,12 +115,39 @@ class LanguageEngine:
         for intent, phrases in self._patterns:
             if any(cleaned == phrase or cleaned.startswith(phrase + " ") for phrase in phrases):
                 return MeaningFrame(intent, detail=text.strip())
-        if cleaned.startswith(("please ", "could you ", "can you ", "would you ")):
-            return MeaningFrame(Intent.REQUEST, topic=cleaned, detail=text.strip())
-        if was_question or cleaned.startswith(("what ", "where ", "when ", "why ", "how ", "who ", "do you ", "are you ")):
-            words = cleaned.rstrip("?").split()
-            topic = " ".join(words[1:]) if len(words) > 1 else ""
+        if cleaned.startswith(("please ", "could you ", "can you ", "would you ", "might you ")):
+            match = re.search(r"help me(?: with)? (.+)", cleaned)
+            topic = match.group(1).rstrip("?. ") if match else cleaned
+            return MeaningFrame(Intent.REQUEST, topic=topic, detail=text.strip())
+        if was_question or cleaned.startswith(("what ", "where ", "when ", "why ", "how ", "who ", "do you ", "are you ", "would you ")):
+            patterns = (
+                r"what do you think about (.+)",
+                r"what happened to (.+)",
+                r"where is (.+)",
+                r"where did (.+)",
+                r"when did (.+)",
+                r"why did (.+)",
+                r"how is (.+)",
+            )
+            topic = ""
+            for pattern in patterns:
+                match = re.search(pattern, cleaned.rstrip("?"))
+                if match:
+                    topic = match.group(1)
+                    break
+            if not topic:
+                words = cleaned.rstrip("?").split()
+                topic = " ".join(words[1:]) if len(words) > 1 else ""
             return MeaningFrame(Intent.QUESTION, topic=topic, detail=text.strip())
+        feeling_match = re.search(
+            r"i feel (afraid|happy|sad|worried|excited|angry|hopeful|tired)(?: about (.+))?",
+            cleaned,
+        )
+        if feeling_match:
+            return MeaningFrame(
+                Intent.FEELING, topic=feeling_match.group(2) or "",
+                emotion=feeling_match.group(1), detail=text.strip(),
+            )
         if any(word in cleaned.split() for word in ("feel", "afraid", "happy", "sad", "worried", "excited")):
             return MeaningFrame(Intent.FEELING, detail=text.strip())
         if cleaned.startswith(("i think ", "i believe ", "the ", "we ", "it ")):
