@@ -72,6 +72,14 @@ class TestPlanningModels(unittest.TestCase):
                 self.make_step("b", dependencies=("a",)),
             ])
 
+    def test_resource_requirements_must_be_valid(self):
+        with self.assertRaises(ValueError):
+            PlanStep("buy", "Buy", "buy", "Bought", "Confirmed",
+                     resource_requirements={"coins": -1})
+        with self.assertRaises(ValueError):
+            PlanStep("buy", "Buy", "buy", "Bought", "Confirmed",
+                     resource_requirements={"": 1})
+
     def test_revision_and_assessment_validation(self):
         revision = PlanRevision(4, "A resource became unavailable", ("step-2",))
         self.assertEqual(revision.world_time, 4)
