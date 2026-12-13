@@ -108,13 +108,14 @@ class LanguageEngine:
 
     def interpret(self, text: str) -> MeaningFrame:
         """Recognise common phrase patterns; unknown wording stays uncertain."""
+        was_question = text.strip().endswith("?")
         cleaned = re.sub(r"[^a-z0-9\s']", " ", text.lower()).strip()
         if not cleaned:
             return MeaningFrame(Intent.UNKNOWN)
         for intent, phrases in self._patterns:
             if any(cleaned == phrase or cleaned.startswith(phrase + " ") for phrase in phrases):
                 return MeaningFrame(intent, detail=text.strip())
-        if cleaned.endswith("?") or cleaned.startswith(("what ", "where ", "when ", "why ", "how ", "who ", "do you ", "are you ")):
+        if was_question or cleaned.startswith(("what ", "where ", "when ", "why ", "how ", "who ", "do you ", "are you ")):
             words = cleaned.rstrip("?").split()
             topic = " ".join(words[1:]) if len(words) > 1 else ""
             return MeaningFrame(Intent.QUESTION, topic=topic, detail=text.strip())
