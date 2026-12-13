@@ -16,6 +16,7 @@ from ai.planning_models import LongTermGoal, Plan, SubGoal
 from ai.neural import NeuralActionModel, action_features
 from ai.learning import ExperienceReplay
 from ai.identity import IdentityProfile, LifeEvent
+from ai.language_culture import PersonalLexicon
 
 
 @dataclass
@@ -44,10 +45,15 @@ class CitizenAgent:
     experience_replay: ExperienceReplay = field(default_factory=ExperienceReplay, repr=False)
     learning_enabled: bool = True
     identity: IdentityProfile = field(default_factory=IdentityProfile)
+    lexicon: PersonalLexicon | None = None
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
         if not self.name.strip(): raise ValueError("Citizen name cannot be empty.")
+        if self.lexicon is None:
+            self.lexicon = PersonalLexicon(self.citizen_id)
+        elif self.lexicon.citizen_id != self.citizen_id:
+            raise ValueError("A citizen's lexicon must belong to that citizen.")
         if self.age<0: raise ValueError("Age cannot be negative.")
         checkpoint = Path(__file__).with_name("neural_checkpoint.json")
         self.neural_model = (
@@ -332,7 +338,7 @@ class CitizenAgent:
                 "relationships":self.social.status(),
                 "knowledge":self.knowledge.status(),
                 "self_model":self.self_model.status(),
-                "identity":self.identity.status(),
+                "identity":self.identity.status(),\n                "lexicon":{word:{"meaning":entry.meaning,"confidence":entry.confidence,"exposures":entry.exposures}\n                           for word,entry in self.lexicon.words.items()},
                 "metacognition":self.metacognition.status(),
                 "development":self.development.status(),
                 "neural_model":self.neural_model.status(),
