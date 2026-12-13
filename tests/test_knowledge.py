@@ -50,5 +50,19 @@ class KnowledgeStoreTests(unittest.TestCase):
             )
 
 
+    def test_relay_preserves_original_provenance_and_prevents_double_counting(self):
+        original = SharedClaim("c1", "A proposition", 0.9, 1, ("A",), 1)
+        middle = KnowledgeStore()
+        middle.receive(original, "A", 0.5, 2)
+        relayed = middle.get("c1")
+        destination = KnowledgeStore()
+        destination.receive(relayed, "B", 0.5, 3)
+        confidence = destination.get("c1").confidence
+        result = destination.receive(original, "A", 1.0, 4)
+        self.assertEqual(result.confidence, confidence)
+        self.assertEqual(result.source_ids, ("A", "B"))
+        self.assertEqual(result.evidence_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
