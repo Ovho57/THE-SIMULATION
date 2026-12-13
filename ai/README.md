@@ -7,7 +7,7 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 - **Perception and needs:** citizens receive world-supplied events, update bounded state and create short-term need goals.
 - **Memory and consolidation:** bounded personal episodes can be grouped into explainable recurring themes.
 - **Decision-making:** available actions are scored using needs, goals, personality, emotions, memories, learned outcomes and skills.
-- **Neural action model:** each citizen owns a small 19-input, 8-hidden-unit multilayer perceptron. It predicts action outcome quality and trains online from that citizen's observed action outcomes using backpropagation and gradient descent. The model is deliberately small and uses only the Python standard library.
+- **Neural action model:** each citizen owns a small 33-input, 8-hidden-unit multilayer perceptron. It predicts action outcome quality and trains online from that citizen's observed action outcomes using backpropagation and gradient descent. The model is deliberately small and uses only the Python standard library.
 - **Planning:** long-term goals, subgoals, dependent steps, affordability checks, replanning and JSON planning persistence.
 - **Development:** explicit life-stage advancement and experience-based skills, interests and habits.
 - **Self-model and reflection:** citizens keep simplified identity, competence and outcome-reflection records.
@@ -38,7 +38,7 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 
 ## Neural model
 
-The network is implemented in `ai/neural.py`. It receives a fixed feature vector describing current need urgency, action risk and energy cost, social nature, personality, skill readiness and previous outcome history. Its output estimates outcome quality from 0 to 1. When an action's result is recorded, the citizen trains its own network on that example. The model is intentionally modest; meaningful behaviour requires many varied experiences and evaluation against held-out scenarios.
+The network is implemented in `ai/neural.py`. It receives a fixed feature vector describing need urgency, the action's specific need relief, action risk and energy cost, social nature, personality and action-specific personality affinity, skill readiness and previous outcome history. Its output estimates outcome quality from 0 to 1. When an action's result is recorded, the citizen trains its own network on that example. The model is intentionally modest; meaningful behaviour requires many varied experiences and evaluation against held-out scenarios.
 
 ## Run tests
 
