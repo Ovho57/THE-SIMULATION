@@ -6,6 +6,7 @@ from world.models import (
     MapTile, MedievalWorld, Resource, Settlement, Terrain, WorldCalendar, WorldMap,
 )
 from world.scenario import create_founders_world
+from world.life import _perform_occupation_work
 
 
 class MedievalWorldTests(unittest.TestCase):
@@ -92,6 +93,60 @@ class MedievalWorldTests(unittest.TestCase):
         engine.tick(2)
         after = settlement.stock(Resource.GRAIN)
         self.assertLess(after, before)
+
+    def test_farmer_production_depends_on_season_and_weather(self):
+        world, _ = create_founders_world()
+        farmer = world.citizens["c05"]
+        settlement = world.settlements[farmer.settlement_id]
+        before = settlement.stock(Resource.GRAIN)
+        _, _, success, output = _perform_occupation_work(world, farmer, settlement, 8)
+        self.assertGreater(output, 0)
+        self.assertGreater(settlement.stock(Resource.GRAIN), before)
+        self.assertGreater(success, 0)
+
+        storm_world, _ = create_founders_world()
+        storm_world.weather = "storm"
+        storm_farmer = storm_world.citizens["c05"]
+        storm_settlement = storm_world.settlements[storm_farmer.settlement_id]
+        _, _, _, storm_output = _perform_occupation_work(
+            storm_world, storm_farmer, storm_settlement, 8
+        )
+        self.assertLess(storm_output, output)
+
+    def test_blacksmith_consumes_inputs_before_producing_coin(self):
+        world, _ = create_founders_world()
+        smith = world.citizens["c03"]
+        settlement = world.settlements[smith.settlement_id]
+        iron_before = settlement.stock(Resource.IRON)
+        timber_before = settlement.stock(Resource.TIMBER)
+        coin_before = settlement.stock(Resource.COIN)
+        _, detail, success, output = _perform_occupation_work(world, smith, settlement, 8)
+        self.assertIn("used 0.2 iron", detail)
+        self.assertAlmostEqual(settlement.stock(Resource.IRON), iron_before - 0.2)
+        self.assertAlmostEqual(settlement.stock(Resource.TIMBER), timber_before - 0.1)
+        self.assertGreater(settlement.stock(Resource.COIN), coin_before)
+        self.assertGreater(success, 0)
+        self.assertGreater(output, 0)
+
+    def test_weaver_produces_wool_from_flock(self):
+        world, _ = create_founders_world()
+        weaver = world.citizens["c06"]
+        settlement = world.settlements[weaver.settlement_id]
+        before = settlement.stock(Resource.WOOL)
+        _, _, _, output = _perform_occupation_work(world, weaver, settlement, 8)
+        self.assertGreater(output, 0)
+        self.assertGreater(settlement.stock(Resource.WOOL), before)
+
+    def test_repeated_occupation_practice_develops_skill(self):
+        world, _ = create_founders_world()
+        farmer = world.citizens["c05"]
+        settlement = world.settlements[farmer.settlement_id]
+        before = farmer.agent.development.skills.get("farmer", 0.0)
+        for hour in range(4):
+            _perform_occupation_work(world, farmer, settlement, 8 + hour)
+        after = farmer.agent.development.skills["farmer"]
+        self.assertGreater(after, before)
+        self.assertEqual(farmer.agent.development.exposure_counts["farmer"], 4)
 
     def test_tick_rejects_zero_hours(self):
         world, engine = create_founders_world()
