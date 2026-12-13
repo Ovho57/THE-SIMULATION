@@ -6,6 +6,7 @@ from ai.development import DevelopmentExperience, DevelopmentMind
 from ai.memory import MemoryStore
 from ai.consolidation import MemoryConsolidator
 from ai.social import SocialMind
+from ai.knowledge import KnowledgeStore
 from ai.self_model import Metacognition, SelfModel
 from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
@@ -33,6 +34,7 @@ class CitizenAgent:
     metacognition: Metacognition=field(default_factory=Metacognition)
     development: DevelopmentMind|None=None
     planning: PlanningSystem=field(default_factory=PlanningSystem)
+    knowledge: KnowledgeStore=field(default_factory=KnowledgeStore)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -188,6 +190,40 @@ class CitizenAgent:
         )
         return weighted
 
+    def add_shared_claim(self, claim_id: str, proposition: str,
+                         confidence: float = 0.5, world_time: int = 0):
+        """Add a claim to this citizen's private knowledge store."""
+        claim = self.knowledge.add_claim(
+            claim_id, proposition, confidence, self.citizen_id, world_time
+        )
+        self.remember(
+            f"I formed the claim: {proposition}",
+            ("knowledge", "claim"),
+            (confidence - 0.5) * 0.5,
+            world_time,
+            "claim",
+        )
+        return claim
+
+    def share_claim(self, other: "CitizenAgent", claim_id: str,
+                    world_time: int = 0):
+        """Transmit a claim; the listener applies its own trust estimate."""
+        if other.citizen_id == self.citizen_id:
+            raise ValueError("A citizen cannot share a claim with itself.")
+        claim = self.knowledge.get(claim_id)
+        trust = other.social.relationship(self.citizen_id).trust
+        received = other.knowledge.receive(
+            claim, self.citizen_id, trust, world_time
+        )
+        other.remember(
+            f"Heard {self.name}'s claim: {claim.proposition}",
+            ("knowledge", "testimony", "social"),
+            (received.confidence - 0.5) * 0.25,
+            world_time,
+            "shared_claim",
+        )
+        return received
+
     def propose_hypothesis(self, proposition: str, confidence: float = 0.5):
         return self.discovery.add_hypothesis(proposition, confidence)
 
@@ -250,7 +286,7 @@ class CitizenAgent:
                 "memory_count":len(self.memory),
                 "memory_themes":self.memory_consolidator.status(),
                 "discovery":self.discovery.status(),
-                "relationships":self.social.status(),
+                "relationships":self.social.status(),\n                "knowledge":self.knowledge.status(),
                 "self_model":self.self_model.status(),
                 "metacognition":self.metacognition.status(),
                 "development":self.development.status(),
