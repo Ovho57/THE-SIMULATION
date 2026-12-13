@@ -193,6 +193,17 @@ class MedievalWorldTests(unittest.TestCase):
         self.assertAlmostEqual(total_coin_before, total_coin_after)
         self.assertTrue(any(item[1] == "market_trade" for item in events))
 
+
+    def test_daily_world_cycle_consolidates_repeated_personal_memories(self):
+        world, engine = create_founders_world()
+        agent = world.citizens["c05"].agent
+        agent.remember("A good harvest", ("harvest", "work"), 0.2, 1)
+        agent.remember("Another good harvest", ("harvest", "work"), 0.3, 2)
+        world.calendar.hour = 23
+        engine.tick(1)
+        self.assertIn("harvest", agent.memory_consolidator.themes)
+        self.assertEqual(agent.memory_consolidator.themes["harvest"].episode_count, 2)
+
     def test_tick_rejects_zero_hours(self):
         world, engine = create_founders_world()
         with self.assertRaises(ValueError):
