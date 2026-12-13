@@ -230,3 +230,30 @@ vocabularies are included in world persistence.
 
 This is explicit, bounded vocabulary learning and dialect mapping—not
 open-ended language acquisition or a complete model of culture.
+
+
+## Optional 2D graphical preview
+
+The optional Pygame renderer draws the terrain map, settlements, moving
+citizens and their overhead dialogue bubbles. It also shows settlement grain
+stores, occupations and recent world events. The simulation itself remains
+pure Python and does not require Pygame.
+
+Install the graphical dependency on a desktop Python environment:
+
+    pip install -r requirements-visual.txt
+
+Launch a new 120-hour visual run:
+
+    python -m world.visual_demo
+
+Useful controls: **Space** pauses/resumes, **Right Arrow** advances one hour,
+**S** saves when a save path was supplied, and **Esc** exits. Example with
+persistence:
+
+    python -m world.visual_demo --hours 120 --save saves/vale.json
+    python -m world.visual_demo --load saves/vale.json --hours 48 --save saves/vale.json
+
+The console preview remains available with `python -m world.demo`. On Android
+Termux without a configured graphical desktop, use the console preview; the
+Pygame window requires a working graphical display.
