@@ -2,7 +2,7 @@ import unittest
 
 from ai import CitizenAgent, CommunicationSystem, Intent, MeaningFrame
 from ai.language import LanguageStyle
-from ai.models import MemoryEntry, Personality
+from ai.models import Personality
 
 
 class AdvancedCommunicationTests(unittest.TestCase):
@@ -29,10 +29,10 @@ class AdvancedCommunicationTests(unittest.TestCase):
     def test_question_can_be_answered_from_relevant_personal_memory(self):
         speaker = CitizenAgent("A", "Ama", 25)
         listener = CitizenAgent("B", "Kojo", 26)
-        listener.remember(MemoryEntry(
+        listener.remember(
             "I travelled to Thornford and saw the old bridge.",
             ("travel", "bridge"), .3, 12, "travel"
-        ))
+        )
         system = CommunicationSystem()
         question, _ = system.send(
             speaker, listener, MeaningFrame(Intent.QUESTION, topic="the bridge"), 13
@@ -44,7 +44,7 @@ class AdvancedCommunicationTests(unittest.TestCase):
     def test_unrelated_question_does_not_invent_a_memory_answer(self):
         speaker = CitizenAgent("A", "Ama", 25)
         listener = CitizenAgent("B", "Kojo", 26)
-        listener.remember(MemoryEntry("I visited the old bridge.", ("bridge",), .2, 2))
+        listener.remember("I visited the old bridge.", ("bridge",), .2, 2)
         system = CommunicationSystem()
         question, _ = system.send(
             speaker, listener, MeaningFrame(Intent.QUESTION, topic="the harvest"), 3
