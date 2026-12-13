@@ -1,5 +1,6 @@
 """Explainable action scoring; all candidate actions must be world-available."""
 from ai.models import ActionOption, Decision, Goal, NeedState, Personality, EmotionState, MemoryEntry
+from ai.neural import NeuralActionModel, action_features
 
 
 def score_action(action: ActionOption, needs: NeedState, personality: Personality,
@@ -74,12 +75,20 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
                   memories: tuple[MemoryEntry,...]=(),
                   action_experience: dict[str,float]|None=None,
                   skills: dict[str,float]|None=None,
-                  planned_action_names: tuple[str,...]=()) -> Decision:
+                  planned_action_names: tuple[str,...]=(),\n                  neural_model: NeuralActionModel|None=None) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
         score,reasons=score_action(action,needs,personality,goals,emotions,memories,
                                    action_experience,skills,planned_action_names)
+        if neural_model is not None:
+            previous = (action_experience or {}).get(action.name, 0.0)
+            features = action_features(action, needs, personality, skills, previous)
+            learned_quality = neural_model.predict(features)
+            neural_adjustment = (learned_quality - 0.5) * 12.0
+            score += neural_adjustment
+            if neural_model.training_examples:
+                reasons = reasons + (f"neural model estimated outcome quality at {learned_quality:.2f}",)
         ranked.append((score,index,action,reasons))
     ranked.sort(key=lambda item:(item[0],-item[1]),reverse=True)
     best=ranked[0]
