@@ -31,7 +31,8 @@ class DialogueManager:
             listener_id, utterance.speaker_id,
             self.language.generate(response_meaning), response_meaning, world_time
         )
-        self._store(utterance)
+        if not self.history or self.history[-1] != utterance:
+            self._store(utterance)
         self._store(response)
         return response
 
