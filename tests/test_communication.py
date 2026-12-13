@@ -28,6 +28,33 @@ class CommunicationSystemTests(unittest.TestCase):
         self.assertEqual(bubble.citizen_id, "B")
         self.assertEqual(len(communication.dialogue.history), 2)
 
+    def test_word_teaching_builds_a_private_lexicon_and_memory(self):
+        teacher = CitizenAgent("teacher", "Ama", 25)
+        learner = CitizenAgent("learner", "Kojo", 26)
+        system = CommunicationSystem()
+        learned = system.teach_word(
+            teacher, learner, "hearth", "the central home fire",
+            "We gather beside the hearth.", 8, confidence=.8
+        )
+        self.assertTrue(learner.lexicon.understands("hearth"))
+        self.assertEqual(learned.teacher_id, "teacher")
+        self.assertIn("learning", learner.memory.recent(1)[0].tags)
+
+    def test_community_dialect_is_used_and_understood_in_conversation(self):
+        speaker = CitizenAgent("A", "Ama", 25)
+        listener = CitizenAgent("B", "Kojo", 26)
+        system = CommunicationSystem()
+        community = system.register_community("alderkeep")
+        community.add_expression("Hi there.", "Well met.")
+        system.register_citizen("A", "alderkeep")
+        system.register_citizen("B", "alderkeep")
+        opening, bubble = system.send(
+            speaker, listener, MeaningFrame(Intent.GREETING), 1
+        )
+        self.assertEqual(opening.text, "Well met.")
+        reply, _ = system.reply(listener, opening, speaker, 2)
+        self.assertEqual(reply.meaning.intent, Intent.GREETING)
+
     def test_citizen_cannot_message_self(self):
         citizen = CitizenAgent("A", "Ama", 25)
         with self.assertRaises(ValueError):
