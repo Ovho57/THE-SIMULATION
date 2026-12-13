@@ -4,6 +4,7 @@ from ai.consolidation import MemoryConsolidator, MemoryTheme
 from ai.discovery import AnomalyObservation, DiscoveryHypothesis, DiscoveryMind
 from ai.development import DevelopmentExperience, DevelopmentMind, DevelopmentRecord, LifeStage, stage_for_age
 from ai.planning import PlanningSystem
+from ai.planning_persistence import load_planning, planning_from_dict, planning_to_dict, save_planning
 from ai.planning_models import (
     GoalStatus, LongTermGoal, Plan, PlanRevision, PlanningAssessment,
     PlanStep, StepStatus, SubGoal,
@@ -22,5 +23,6 @@ __all__ = [
     "PerceivedEvent", "Personality", "Plan", "PlanRevision",
     "PlanningAssessment", "PlanningSystem", "PlanStep", "Reflection",
     "Relationship", "SelfModel", "SocialMind", "StepStatus", "SubGoal",
+    "load_planning", "planning_from_dict", "planning_to_dict", "save_planning",
     "stage_for_age",
 ]
