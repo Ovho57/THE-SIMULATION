@@ -147,6 +147,72 @@ class PlanningSystem:
         plan.revisions.append(revision)
         plan.updated_at = max(plan.updated_at, revision.world_time)
 
+
+    def replan(self, plan_id: str, replacement_steps: list,
+               reason: str, world_time: int) -> PlanRevision:
+        """Replace unfinished work while preserving completed history.
+
+        An in-progress step must first receive a world outcome; the planner
+        never silently cancels an action that may already be executing.
+        """
+        if world_time < 0:
+            raise ValueError("World time cannot be negative.")
+        if not reason.strip():
+            raise ValueError("A replan reason cannot be empty.")
+        plan = self._get_plan(plan_id)
+        if any(step.status == StepStatus.IN_PROGRESS for step in plan.steps):
+            raise ValueError("Resolve in-progress steps before replanning.")
+        completed = [step for step in plan.steps
+                     if step.status == StepStatus.COMPLETED]
+        replacement_ids = {step.step_id for step in replacement_steps}
+        completed_ids = {step.step_id for step in completed}
+        if replacement_ids.intersection(completed_ids):
+            raise ValueError("Replacement steps cannot reuse completed step IDs.")
+        candidate_steps = completed + list(replacement_steps)
+        candidate = Plan(
+            plan.plan_id, plan.goal_id, candidate_steps,
+            list(plan.revisions), plan.created_at, max(plan.updated_at, world_time)
+        )
+        changed = tuple(sorted(
+            {step.step_id for step in plan.steps if step.status != StepStatus.COMPLETED}
+            | replacement_ids
+        ))
+        revision = PlanRevision(world_time, reason, changed)
+        if plan.revisions and world_time < plan.revisions[-1].world_time:
+            raise ValueError("Plan revisions must be chronological.")
+        plan.steps = candidate.steps
+        plan.revisions.append(revision)
+        plan.updated_at = max(plan.updated_at, world_time)
+        self.refresh_plan(plan_id)
+        goal = self._get_goal(plan.goal_id)
+        goal.progress = plan.progress
+        return revision
+
+    def goal_conflicts(self) -> tuple[tuple[str, str], ...]:
+        """Report pairs of active goals competing for identically named resources.
+
+        This is a transparent warning, not a claim that goals are mutually
+        exclusive; the world must decide whether their resource demands overlap.
+        """
+        demands: dict[str, set[str]] = {}
+        for plan in self.plans.values():
+            goal = self._get_goal(plan.goal_id)
+            if goal.status != GoalStatus.ACTIVE:
+                continue
+            for step in plan.steps:
+                if step.status in (StepStatus.COMPLETED, StepStatus.FAILED):
+                    continue
+                for resource, amount in step.resource_requirements.items():
+                    if amount > 0:
+                        demands.setdefault(resource, set()).add(plan.goal_id)
+        pairs = set()
+        for goal_ids in demands.values():
+            ordered = sorted(goal_ids)
+            for index, first in enumerate(ordered):
+                for second in ordered[index + 1:]:
+                    pairs.add((first, second))
+        return tuple(sorted(pairs))
+
     def assess_plan(self, plan_id: str, world_time: int) -> PlanningAssessment:
         if world_time < 0:
             raise ValueError("World time cannot be negative.")
