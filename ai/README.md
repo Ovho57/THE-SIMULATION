@@ -22,7 +22,9 @@ mind.
    model; claims from other citizens are considered with a trust-based evidence weight.
 10. **Collective knowledge:** citizens can transmit uncertain claims; each listener
    weights a speaker using their own trust estimate and avoids counting the same
-   speaker twice as independent evidence.
+   speaker twice as independent evidence. Claim provenance is carried through relays,
+  reducing duplicate counting when the same original report reaches a citizen by
+  multiple social paths.
 10. **Consolidate:** recurring or highly significant episodes can be grouped into
   personal memory themes without deleting the original episodes.
 11. **Self-reflection:** outcomes update a citizen's self-estimated competence and
