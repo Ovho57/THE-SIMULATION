@@ -12,6 +12,7 @@ from ai.models import (ActionOption, Belief, Decision, EmotionState, Goal,
                        MemoryEntry, NeedState, NeedType, PerceivedEvent, Personality)
 from ai.planning import PlanningSystem
 from ai.planning_models import LongTermGoal, Plan, SubGoal
+from ai.neural import NeuralActionModel, action_features
 
 
 @dataclass
@@ -35,11 +36,14 @@ class CitizenAgent:
     development: DevelopmentMind|None=None
     planning: PlanningSystem=field(default_factory=PlanningSystem)
     knowledge: KnowledgeStore=field(default_factory=KnowledgeStore)
+    neural_model: NeuralActionModel=field(default_factory=NeuralActionModel, repr=False)
+    _last_decision_features: tuple[float, ...] | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
         if not self.name.strip(): raise ValueError("Citizen name cannot be empty.")
         if self.age<0: raise ValueError("Age cannot be negative.")
+        self.neural_model = NeuralActionModel(seed=sum(ord(ch) for ch in self.citizen_id))
         if self.development is None:
             self.development = DevelopmentMind(float(self.age))
         elif self.development.age_years < 0:
@@ -126,12 +130,23 @@ class CitizenAgent:
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned,
                                          self.development.skills,
-                                         self.planning.ready_action_names())
+                                         self.planning.ready_action_names(),
+                                         self.neural_model)
+        selected = self.last_decision.action
+        previous = learned.get(selected.name, 0.0)
+        self._last_decision_features = action_features(
+            selected, self.needs, self.personality, self.development.skills, previous
+        )
         return self.last_decision
 
     def record_outcome(self,action_name: str,outcome: str,world_time: int=0,
                        emotional_weight: float=0.0,tags: tuple[str,...]=()):
         """Store consequences and update a bounded running estimate for this action."""
+        if self.last_decision is not None and self.last_decision.action.name == action_name:
+            if self._last_decision_features is not None:
+                target = max(0.0, min(1.0, (emotional_weight + 1.0) / 2.0))
+                self.neural_model.train(self._last_decision_features, target)
+            self._last_decision_features = None
         self.remember(f"Attempted {action_name}: {outcome}",
                       tuple(set(tags)|{"action",action_name.lower().replace(" ","_")}),
                       emotional_weight,world_time,"outcome")
@@ -291,6 +306,7 @@ class CitizenAgent:
                 "self_model":self.self_model.status(),
                 "metacognition":self.metacognition.status(),
                 "development":self.development.status(),
+                "neural_model":self.neural_model.status(),
                 "planning":{
                     "active_goals":[g.goal_id for g in self.planning.ranked_active_goals()],
                     "plan_count":len(self.planning.plans),
