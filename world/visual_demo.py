@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from world.models import Terrain
+from world.models import Resource, Terrain
 from world.persistence import load_world, save_world
 from world.scenario import create_founders_world
 
@@ -183,15 +183,10 @@ def run_visual_preview(engine, hours: int = 120, tick_ms: int = 700,
             draw_text(screen, settlement.name, panel_x, y_cursor, (47, 54, 45))
             draw_text(
                 screen,
-                f"Pop. {settlement.population}  Grain {settlement.stock.__call__}",
-                panel_x, y_cursor + 18, (75, 77, 68), small_font,
+                f"Pop. {settlement.population}  Grain {settlement.stock(Resource.GRAIN):.1f}",
+                panel_x, y_cursor + 19, (75, 77, 68), small_font,
             )
-            draw_text(
-                screen,
-                f"Grain {settlement.stock.__self__.stock.__name__ if False else settlement.stock.__name__}",
-                panel_x, y_cursor + 32, (75, 77, 68), small_font,
-            )
-            y_cursor += 55
+            y_cursor += 43
 
         y_cursor += 4
         draw_text(screen, "CITIZENS", panel_x, y_cursor, (48, 54, 45), title_font)
@@ -204,11 +199,11 @@ def run_visual_preview(engine, hours: int = 120, tick_ms: int = 700,
         y_cursor += 5
         draw_text(screen, "RECENT EVENTS", panel_x, y_cursor, (48, 54, 45), title_font)
         y_cursor += 30
-        for item in last_events[-5:]:
+        for item in last_events[-3:]:
             lines = _wrapped_lines(item.description, small_font, panel_width - 38)
             for line in lines[:2]:
                 draw_text(screen, line, panel_x, y_cursor, (65, 68, 60), small_font)
-                y_cursor += 15
+                y_cursor += 13
             y_cursor += 5
             if y_cursor > map_y + map_height - 40:
                 break
