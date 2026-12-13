@@ -27,10 +27,10 @@ def _work_context(world, citizen, settlement):
         available = settlement.stock(Resource.LIVESTOCK) >= 0.5
         return "shear and weave wool", available, max(0.0, min(1.0, 0.35 + skill * 0.6))
     if occupation == "herbalist":
-        nearby_tiles = world.map.neighbors(citizen.x, citizen.y)
-        suitable_ground = tile.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS} or any(
-            nearby.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
-            for nearby in nearby_tiles
+        suitable_ground = any(
+            item.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
+            and abs(x - citizen.x) + abs(y - citizen.y) <= 2
+            for (x, y), item in world.map.tiles.items()
         )
         available = suitable_ground or settlement.stock(Resource.HERBS) > 0
         terrain_factor = 1.0 if suitable_ground else 0.35
@@ -76,10 +76,10 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
         detail = f"produced {output:.3f} wool from the settlement flock"
     elif available and occupation == "herbalist":
         tile = world.map.tile_at(citizen.x, citizen.y)
-        nearby_tiles = world.map.neighbors(citizen.x, citizen.y)
-        suitable_ground = tile.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS} or any(
-            nearby.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
-            for nearby in nearby_tiles
+        suitable_ground = any(
+            item.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
+            and abs(x - citizen.x) + abs(y - citizen.y) <= 2
+            for (x, y), item in world.map.tiles.items()
         )
         terrain_factor = 1.0 if suitable_ground else 0.25
         output = 0.18 * terrain_factor * (0.5 + skill)
