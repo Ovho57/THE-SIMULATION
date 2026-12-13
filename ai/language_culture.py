@@ -4,6 +4,7 @@ Words are taught with an explicit meaning and example. This is not open-ended
 language acquisition; it is a bounded foundation for later social learning.
 """
 from dataclasses import dataclass, field
+import re
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,18 @@ class PersonalLexicon:
     def meaning_of(self, word: str) -> str | None:
         learned = self.words.get(word.casefold().strip())
         return learned.meaning if learned else None
+
+    def interpret_text(self, text: str) -> str:
+        """Expand only words explicitly present in this citizen's lexicon."""
+        result = text
+        for word, learned in sorted(self.words.items(), key=lambda item: len(item[0]), reverse=True):
+            result = re.sub(
+                rf"\\b{re.escape(word)}\\b",
+                learned.meaning,
+                result,
+                flags=re.IGNORECASE,
+            )
+        return result
 
 
 @dataclass
