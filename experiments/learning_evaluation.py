@@ -55,7 +55,7 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
         occupation = citizen.occupation
         citizen_results[citizen.citizen_id] = {
             "occupation": occupation,
-            "skill": round(citizen.agent.development.skills.get(occupation, 0.0), 5),
+            "initial_skill": round(initial_skills[citizen.citizen_id], 5),\n            "skill": round(citizen.agent.development.skills.get(occupation, 0.0), 5),\n            "skill_gain": round(citizen.agent.development.skills.get(occupation, 0.0)\n                                - initial_skills[citizen.citizen_id], 5),
             "work_decisions": decisions[occupation],
             "online_neural_updates": citizen.agent.neural_model.training_examples
                 - initial_neural_examples[citizen.citizen_id],
@@ -88,8 +88,8 @@ def run_evaluation(days: int = 90) -> dict:
         control = fixed["citizens"][citizen_id]
         paired[citizen_id] = {
             "occupation": learned["occupation"],
-            "adaptive_final_skill": learned["skill"],
-            "fixed_final_skill": control["skill"],
+            "adaptive_initial_skill": learned["initial_skill"],\n            "adaptive_final_skill": learned["skill"],\n            "adaptive_skill_gain": learned["skill_gain"],
+            "fixed_initial_skill": control["initial_skill"],\n            "fixed_final_skill": control["skill"],\n            "fixed_skill_gain": control["skill_gain"],
             "adaptive_work_decisions": learned["work_decisions"],
             "fixed_work_decisions": control["work_decisions"],
         }
@@ -100,7 +100,7 @@ def run_evaluation(days: int = 90) -> dict:
         "citizens": adaptive["citizens"],
         "occupation_comparison": adaptive["occupation_success"],
         "conversations": adaptive["conversations"],
-        "travel_arrivals": adaptive["travel_arrivals"],
+        "travel_arrivals": adaptive["travel_arrivals"],\n        "adaptive_stock_changes": adaptive["settlement_stock_changes"],\n        "control_stock_changes": fixed["settlement_stock_changes"],
         "adaptive_learning": adaptive,
         "skill_and_neural_learning_disabled_control": fixed,
         "paired_citizen_comparison": paired,
