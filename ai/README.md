@@ -20,6 +20,9 @@ mind.
    and explicit beliefs can be revised using evidence.
 9. **Social exchange:** interactions update each citizen's separate relationship
    model; claims from other citizens are considered with a trust-based evidence weight.
+10. **Collective knowledge:** citizens can transmit uncertain claims; each listener
+   weights a speaker using their own trust estimate and avoids counting the same
+   speaker twice as independent evidence.
 10. **Consolidate:** recurring or highly significant episodes can be grouped into
   personal memory themes without deleting the original episodes.
 11. **Self-reflection:** outcomes update a citizen's self-estimated competence and
@@ -42,6 +45,7 @@ mind.
 - `planning_persistence.py`: versioned JSON save/restore for goals, plans, step status, dependencies, outcomes and resource requirements.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
+- `knowledge.py`: private claim stores, trust-weighted claim transmission, provenance and duplicate-source protection.
 - `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
 - `development.py`: simplified life-stage classification and experience-driven skills, interests and habits; age alone grants no abilities; learned skills can affect eligible action choices.
 - `needs.py`: simple time-based need dynamics.
@@ -53,6 +57,7 @@ mind.
 - Personality is a tendency, not a hard-coded destiny.
 - Emotions are temporary state variables, not proof of subjective experience.
 - Beliefs have confidence and can be revised by evidence; they are not facts.
+- Shared claims remain uncertain reports, not objective truth. A listener uses its own relationship trust, and repeated transmission by the same speaker is not counted as new evidence. This is a first social-learning mechanism, not a full language or cultural model.
 - Discovery compares observations only with baselines supplied by the world; it does not grant citizens access to hidden engine state. Hypotheses can gain or lose confidence as evidence arrives.
 - Social trust is personal and directional: each citizen stores their own estimate. Trust changes how strongly testimony is considered; it does not make a speaker automatically correct.
 - Memory capacity is bounded to keep resource use predictable. Consolidated themes are summaries of tagged episodes, not facts; the original episodes remain available.
