@@ -180,3 +180,18 @@ python -m world.demo --load saves/vale.json --hours 24 --save saves/vale.json
 
 The JSON save belongs to the user running the simulation and should be kept
 somewhere with enough free storage. Do not edit its internal fields by hand.
+
+
+## Citizen identity and personal history
+
+Every founding citizen now has an individual biography, household links, formative
+background, personal values, interests and initial preferences. Important events
+and action outcomes enter a bounded personal life history. Experiences can gently
+shift preferences for the tags involved; values shift more slowly. The decision
+scorer uses those preferences and values when comparing world-available actions,
+and records when identity meaningfully affected a choice.
+
+Identity remains private to each citizen: one person's experience does not
+automatically rewrite another person's values. The profile and its history are
+included in world persistence. These are inspectable simulation variables, not
+evidence that an agent has subjective experience or human consciousness.
