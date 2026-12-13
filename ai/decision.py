@@ -1,6 +1,7 @@
 """Explainable action scoring; all candidate actions must be world-available."""
 from ai.models import ActionOption, Decision, Goal, NeedState, Personality, EmotionState, MemoryEntry
 from ai.neural import NeuralActionModel, action_features
+from ai.identity import IdentityProfile
 
 
 def score_action(action: ActionOption, needs: NeedState, personality: Personality,
@@ -8,9 +9,18 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
                  memories: tuple[MemoryEntry,...]=(),
                  action_experience: dict[str,float]|None=None,
                  skills: dict[str,float]|None=None,
-                 planned_action_names: tuple[str,...]=()) -> tuple[float,tuple[str,...]]:
+                 planned_action_names: tuple[str,...]=(),
+                 identity: IdentityProfile|None=None) -> tuple[float,tuple[str,...]]:
     score=0.0
     reasons=[]
+    if identity is not None:
+        for tag in action.identity_tags:
+            preference = identity.preference(tag)
+            value_alignment = identity.value(tag) - 0.5
+            contribution = preference * 8.0 + value_alignment * 4.0
+            score += contribution
+            if abs(contribution) >= 0.5:
+                reasons.append(f"personal history and values influenced {tag}")
     if action.name in planned_action_names:
         score += 10.0
         reasons.append("advances an active long-term plan")
@@ -76,12 +86,13 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
                   action_experience: dict[str,float]|None=None,
                   skills: dict[str,float]|None=None,
                   planned_action_names: tuple[str,...]=(),
-                  neural_model: NeuralActionModel|None=None) -> Decision:
+                  neural_model: NeuralActionModel|None=None,
+                  identity: IdentityProfile|None=None) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
         score,reasons=score_action(action,needs,personality,goals,emotions,memories,
-                                   action_experience,skills,planned_action_names)
+                                   action_experience,skills,planned_action_names,identity)
         if neural_model is not None:
             previous = (action_experience or {}).get(action.name, 0.0)
             features = action_features(action, needs, personality, skills, previous)
