@@ -1,12 +1,12 @@
-"""Paired adaptive-learning versus fixed-learning evaluation.
+"""Matched multi-trial adaptive-learning evaluation.
 
-Run: python -m experiments.learning_evaluation --days 90
-Both groups use the same deterministic founder scenario. The control disables
-adaptive skill, action-outcome and online neural updates; episodic memories and
-emotional changes remain active in both groups.
+Run: python -m experiments.learning_evaluation --days 90 --trials 5
+Each trial gives adaptive and control groups identical starting conditions.
+The control disables skill, action-outcome and online neural updates.
 """
 import argparse
 import json
+import random
 import re
 from collections import defaultdict
 
@@ -16,8 +16,21 @@ from world.scenario import create_founders_world
 SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:[.][0-9]+)?)")
 
 
-def _run_group(days: int, learning_enabled: bool) -> dict:
+def _prepare_trial(world, seed):
+    """Apply reproducible exogenous variation shared by both paired groups."""
+    rng = random.Random(seed)
+    world.weather = rng.choice(("fair", "rain", "storm", "drought"))
+    for settlement in world.settlements.values():
+        for resource in Resource:
+            before = settlement.stock(resource)
+            if before:
+                factor = rng.uniform(0.92, 1.08)
+                settlement.change_stock(resource, before * factor - before)
+
+
+def _run_group(days: int, learning_enabled: bool, seed: int = 0) -> dict:
     world, engine = create_founders_world()
+    _prepare_trial(world, seed)
     citizens = list(world.citizens.values())
     initial_neural = {c.citizen_id: c.agent.neural_model.training_examples for c in citizens}
     initial_skill = {c.citizen_id: c.agent.development.skills.get(c.occupation, 0.0)
@@ -90,6 +103,8 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
         for sid, stocks in initial_stocks.items()
     }
     return {
+        "seed": seed,
+        "weather": world.weather,
         "citizens": citizen_results,
         "settlement_stock_changes": stock_changes,
         "travel_arrivals": travel_arrivals,
@@ -97,30 +112,64 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
     }
 
 
-def run_evaluation(days: int = 90) -> dict:
+def run_evaluation(days: int = 90, trials: int = 3) -> dict:
     if days < 1:
         raise ValueError("days must be at least one.")
-    adaptive = _run_group(days, True)
-    control = _run_group(days, False)
-    paired = {
-        citizen_id: {
-            "occupation": adaptive["citizens"][citizen_id]["occupation"],
-            "adaptive": adaptive["citizens"][citizen_id],
-            "control": control["citizens"][citizen_id],
+    if trials < 1 or trials > 100:
+        raise ValueError("trials must be between 1 and 100.")
+    trial_reports = []
+    for seed in range(trials):
+        adaptive = _run_group(days, True, seed)
+        control = _run_group(days, False, seed)
+        paired = {
+            citizen_id: {
+                "occupation": adaptive["citizens"][citizen_id]["occupation"],
+                "adaptive": adaptive["citizens"][citizen_id],
+                "control": control["citizens"][citizen_id],
+                "skill_gain_difference": round(
+                    adaptive["citizens"][citizen_id]["skill_gain"]
+                    - control["citizens"][citizen_id]["skill_gain"], 5
+                ),
+            }
+            for citizen_id in adaptive["citizens"]
         }
-        for citizen_id in adaptive["citizens"]
-    }
+        trial_reports.append({
+            "seed": seed, "weather": adaptive["weather"],
+            "adaptive_learning": adaptive,
+            "learning_disabled_control": control,
+            "paired_citizen_comparison": paired,
+        })
+
+    differences = [
+        citizen["skill_gain_difference"]
+        for trial in trial_reports
+        for citizen in trial["paired_citizen_comparison"].values()
+    ]
+    mean_skill_gain_difference = round(sum(differences) / len(differences), 5)
+    first = trial_reports[0]
     return {
         "days_simulated_per_group": days,
+        "trials": trials,
+        "world_hours_per_group_per_trial": days * 24,
         "world_hours": days * 24,
-        "adaptive_learning": adaptive,
-        "learning_disabled_control": control,
-        "paired_citizen_comparison": paired,
+        "adaptive_learning": first["adaptive_learning"],
+        "learning_disabled_control": first["learning_disabled_control"],
+        "paired_citizen_comparison": first["paired_citizen_comparison"],
+        "trial_reports": trial_reports,
+        "aggregate": {
+            "paired_citizen_skill_gain_difference_mean": mean_skill_gain_difference,
+            "paired_citizen_observations": len(differences),
+            "interpretation": (
+                "Positive values indicate more skill gain in the adaptive group "
+                "for this measured sample; they do not prove general intelligence "
+                "or better society-wide outcomes. Inspect per-trial work outcomes, "
+                "resource changes and failures before drawing conclusions."
+            ),
+        },
         "interpretation": (
-            "A deterministic paired pilot, not scientific proof. Compare matched "
-            "citizen skill gains, early/late work outcomes and settlement stock "
-            "changes. Repeat across multiple starting conditions and seeds before "
-            "claiming general improvement."
+            "Matched trials use the same exogenous weather and stock variation "
+            "within each adaptive/control pair. This is stronger than one paired "
+            "pilot but remains a small deterministic simulation experiment."
         ),
     }
 
@@ -128,9 +177,10 @@ def run_evaluation(days: int = 90) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--days", type=int, default=90)
+    parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--output", default="")
     args = parser.parse_args()
-    rendered = json.dumps(run_evaluation(args.days), indent=2, sort_keys=True)
+    rendered = json.dumps(run_evaluation(args.days, args.trials), indent=2, sort_keys=True)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as handle:
             handle.write(rendered + chr(10))
