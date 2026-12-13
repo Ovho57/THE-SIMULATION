@@ -54,6 +54,7 @@ class CommunicationSystemTests(unittest.TestCase):
         self.assertEqual(opening.text, "Well met.")
         reply, _ = system.reply(listener, opening, speaker, 2)
         self.assertEqual(reply.meaning.intent, Intent.GREETING)
+        self.assertEqual(len(system.dialogue.history), 2)
 
     def test_citizen_cannot_message_self(self):
         citizen = CitizenAgent("A", "Ama", 25)
