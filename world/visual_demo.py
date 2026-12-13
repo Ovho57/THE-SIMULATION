@@ -66,10 +66,17 @@ def run_visual_preview(engine, hours: int = 120, tick_ms: int = 700,
     map_width = engine.world.map.width * tile_size
     map_height = engine.world.map.height * tile_size
     header_height = 58
-    screen = pygame.display.set_mode((
-        map_width + panel_width + margin * 3,
-        map_height + header_height + margin * 2,
-    ))
+    try:
+        screen = pygame.display.set_mode((
+            map_width + panel_width + margin * 3,
+            map_height + header_height + margin * 2,
+        ))
+    except pygame.error as error:
+        pygame.quit()
+        raise RuntimeError(
+            "No graphical display is available. Use python -m world.demo "
+            "or start a desktop/X11 session before opening the 2D preview."
+        ) from error
     pygame.display.set_caption("THE SIMULATION — Vale of Alder")
     clock = pygame.time.Clock()
     title_font = pygame.font.SysFont("arial", 23, bold=True)
