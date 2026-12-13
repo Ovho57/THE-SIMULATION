@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from ai.agent import CitizenAgent
 from ai.models import ActionOption, NeedState, NeedType, Personality
@@ -27,11 +28,25 @@ class NeuralModelTests(unittest.TestCase):
         action = ActionOption("Rest", need_relief={NeedType.REST: 60})
         decision = citizen.decide([action])
         self.assertEqual(decision.action.name, "Rest")
-        self.assertEqual(citizen.neural_model.training_examples, 0)
+        self.assertEqual(citizen.neural_model.training_examples, 3000)
 
         citizen.record_outcome("Rest", "felt rested", emotional_weight=0.8)
-        self.assertEqual(citizen.neural_model.training_examples, 1)
-        self.assertEqual(citizen.status()["neural_model"]["training_examples"], 1)
+        self.assertEqual(citizen.neural_model.training_examples, 3001)
+        self.assertEqual(citizen.status()["neural_model"]["training_examples"], 3001)
+
+    def test_trained_checkpoint_loads_and_has_low_validation_error(self):
+        checkpoint = Path(__file__).parents[1] / "ai" / "neural_checkpoint.json"
+        model = NeuralActionModel.from_checkpoint(checkpoint)
+        self.assertEqual(model.training_examples, 3000)
+        self.assertLess(model.pretraining_info["held_out_mse_after"], 0.002)
+        self.assertGreater(model.pretraining_info["optimizer_updates"], 200000)
+
+    def test_citizens_get_independent_copies_of_pretrained_weights(self):
+        first = CitizenAgent("citizen-one", "One", 25)
+        second = CitizenAgent("citizen-two", "Two", 25)
+        self.assertEqual(first.neural_model.w1, second.neural_model.w1)
+        first.neural_model.train(tuple(0.4 for _ in range(INPUT_COUNT)), 0.9)
+        self.assertNotEqual(first.neural_model.w1, second.neural_model.w1)
 
     def test_untrained_network_does_not_change_rule_based_scores(self):
         from ai.decision import choose_action
