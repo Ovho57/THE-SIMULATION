@@ -195,3 +195,21 @@ Identity remains private to each citizen: one person's experience does not
 automatically rewrite another person's values. The profile and its history are
 included in world persistence. These are inspectable simulation variables, not
 evidence that an agent has subjective experience or human consciousness.
+
+
+## Advanced dialogue and personal communication
+
+Conversation now reflects the speaker's personality, current emotional state and
+relationship with the listener. Empathy, sociability, patience, diligence,
+confidence, trust and familiarity influence warmth, formality and directness.
+These are bounded presentation tendencies, not fixed character scripts.
+
+When a citizen receives a question, the communication layer can search that
+citizen's own recent memories for matching details. It answers from an episode
+only when there is a relevant memory match; otherwise it retains an explicit
+uncertainty response. Question and feeling phrases are parsed into more useful
+topic/emotion fields, and request wording varies with directness.
+
+This remains a constrained, inspectable language system. It does not generate
+arbitrary human-level conversation or guarantee that every interpreted phrase
+has been understood correctly.
