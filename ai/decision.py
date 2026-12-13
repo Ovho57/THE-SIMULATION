@@ -75,7 +75,8 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
                   memories: tuple[MemoryEntry,...]=(),
                   action_experience: dict[str,float]|None=None,
                   skills: dict[str,float]|None=None,
-                  planned_action_names: tuple[str,...]=(),\n                  neural_model: NeuralActionModel|None=None) -> Decision:
+                  planned_action_names: tuple[str,...]=(),
+                  neural_model: NeuralActionModel|None=None) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
