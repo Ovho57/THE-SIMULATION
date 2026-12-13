@@ -147,9 +147,10 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         ]
         if work_available:
             actions.append(ActionOption(
-                "Work", need_relief={NeedType.PURPOSE: 7},
+                "Work", need_relief={
+                    NeedType.PURPOSE: 20, NeedType.FINANCIAL: 10,
+                },
                 energy_cost=0.08, memory_tags=("work", task.replace(" ", "_")),
-                skill_requirements={citizen.occupation: 0.25},
             ))
         if settlement.stock(Resource.GRAIN) >= 0.2:
             actions.append(ActionOption(
