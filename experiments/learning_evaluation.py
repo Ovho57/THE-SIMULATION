@@ -81,7 +81,7 @@ def _run_group(days: int, learning_enabled: bool) -> dict:
         }
 
     final_stocks = {
-        sid: {resource.value: settlement.stock(resource) for resource in settlement.inventory}
+        sid: {resource.value: settlement.stock(resource) for resource in Resource}
         for sid, settlement in world.settlements.items()
     }
     stock_changes = {
