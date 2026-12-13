@@ -82,7 +82,7 @@ def _best_destination(world, citizen):
     )
     if not ranked or ranked[0].settlement_id == current.settlement_id:
         return None
-    if _suitability(world, citizen, ranked[0]) <= _suitability(world, citizen, current) + 0.25:
+    if _suitability(world, citizen, ranked[0]) <= _suitability(world, citizen, current)+ 0.1:
         return None
     return ranked[0]
 
