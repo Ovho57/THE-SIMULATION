@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from ai.models import NeedType
 from ai.needs import decay_needs
 from world.models import MedievalWorld, Resource
+from world.life import run_citizen_life_cycle
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,8 @@ class WorldEngine:
                 decay_needs(citizen.agent.needs, 1.0)
             if day_started:
                 new_events.extend(self._daily_settlement_cycle(absolute_hour))
+            if absolute_hour % 4 == 0:
+                new_events.extend(run_citizen_life_cycle(self.world, absolute_hour))
             if self.world.calendar.year != self._last_year:
                 new_events.append(WorldEvent(
                     absolute_hour, "calendar",
