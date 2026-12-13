@@ -6,9 +6,13 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
                  goals: tuple[Goal,...], emotions: EmotionState|None=None,
                  memories: tuple[MemoryEntry,...]=(),
                  action_experience: dict[str,float]|None=None,
-                 skills: dict[str,float]|None=None) -> tuple[float,tuple[str,...]]:
+                 skills: dict[str,float]|None=None,
+                 planned_action_names: tuple[str,...]=()) -> tuple[float,tuple[str,...]]:
     score=0.0
     reasons=[]
+    if action.name in planned_action_names:
+        score += 10.0
+        reasons.append("advances an active long-term plan")
     for need,relief in action.need_relief.items():
         contribution=needs.urgency(need)*(relief/100.0)
         score+=contribution
@@ -69,11 +73,13 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
                   goals: tuple[Goal,...]=(), emotions: EmotionState|None=None,
                   memories: tuple[MemoryEntry,...]=(),
                   action_experience: dict[str,float]|None=None,
-                  skills: dict[str,float]|None=None) -> Decision:
+                  skills: dict[str,float]|None=None,
+                  planned_action_names: tuple[str,...]=()) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
-        score,reasons=score_action(action,needs,personality,goals,emotions,memories,action_experience,skills)
+        score,reasons=score_action(action,needs,personality,goals,emotions,memories,
+                                   action_experience,skills,planned_action_names)
         ranked.append((score,index,action,reasons))
     ranked.sort(key=lambda item:(item[0],-item[1]),reverse=True)
     best=ranked[0]
