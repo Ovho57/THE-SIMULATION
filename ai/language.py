@@ -115,12 +115,12 @@ class LanguageEngine:
         for intent, phrases in self._patterns:
             if any(cleaned == phrase or cleaned.startswith(phrase + " ") for phrase in phrases):
                 return MeaningFrame(intent, detail=text.strip())
+        if cleaned.startswith(("please ", "could you ", "can you ", "would you ")):
+            return MeaningFrame(Intent.REQUEST, topic=cleaned, detail=text.strip())
         if was_question or cleaned.startswith(("what ", "where ", "when ", "why ", "how ", "who ", "do you ", "are you ")):
             words = cleaned.rstrip("?").split()
             topic = " ".join(words[1:]) if len(words) > 1 else ""
             return MeaningFrame(Intent.QUESTION, topic=topic, detail=text.strip())
-        if cleaned.startswith(("please ", "could you ", "can you ", "would you ")):
-            return MeaningFrame(Intent.REQUEST, topic=cleaned, detail=text.strip())
         if any(word in cleaned.split() for word in ("feel", "afraid", "happy", "sad", "worried", "excited")):
             return MeaningFrame(Intent.FEELING, detail=text.strip())
         if cleaned.startswith(("i think ", "i believe ", "the ", "we ", "it ")):
