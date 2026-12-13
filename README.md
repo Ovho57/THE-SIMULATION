@@ -61,3 +61,20 @@ python -m unittest discover -s tests -v
 - Do not confuse sophisticated simulated behaviour with proof of consciousness.
 
 **Status:** medieval world foundation implemented; full 2D visualization and end-to-end citizen autonomy remain in development.
+
+
+## Occupation work and learning
+
+The world life cycle now resolves work against the current settlement and local
+conditions instead of awarding a generic practice result. Farmers add grain
+according to fields, season, weather and skill. Blacksmiths consume iron and
+timber before adding coin value. Weavers produce wool from available livestock.
+Herbalists gather herbs where suitable terrain is nearby, and healers consume
+herbs to improve the community safety need. Scouts, scribes and stewards record
+occupation-specific observations in their own memories.
+
+Work outcomes feed the citizen's development skill, episodic memory, action
+outcome estimate and private neural experience replay. Skills and remembered
+outcomes can therefore change later work choices. These are early, deliberately
+small economic rules: the simulation still needs long-run balancing and tests
+across many seasons before we can claim that learning reliably improves society.
