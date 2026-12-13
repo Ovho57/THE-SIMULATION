@@ -38,7 +38,7 @@ mind.
   reasons.
 - `agent.py`: composes the cognitive cycle for one citizen and connects planning to action choice.
 - `planning_models.py`: validated long-term goals, subgoals, plans, dependent steps, revisions and assessments.
-- `planning.py`: goal/plan registry, prerequisite readiness, goal ranking, resource-affordability checks, execution-state tracking, outcome recording, retries and deadline assessment.
+- `planning.py`: goal/plan registry, prerequisite readiness, goal ranking, resource-affordability checks, execution-state tracking, outcome recording, retries, adaptive replanning, resource-conflict warnings and deadline assessment.\n- `planning_persistence.py`: versioned JSON save/restore for goals, plans, step status, dependencies, outcomes and resource requirements.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
 - `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
@@ -66,10 +66,7 @@ mind.
 - Need-driven goals are rule-based and limited to the needs model currently
   implemented. Long-term planning is a first implementation: plan steps must
   be linked manually to exact world action names, and the world engine must
-  explicitly start steps and report outcomes. Automatic plan generation, resource-aware search/optimization, multi-plan conflict
-  resolution and persistence are not implemented yet. Step resource requirements
-  can be checked against a world-supplied snapshot, but the planner does not reserve
-  or consume resources; the world remains responsible for authoritative accounting.
+  explicitly start steps and report outcomes. Automatic goal decomposition and optimal resource allocation are not implemented.\n  Resource-conflict warnings identify goals that request the same resource, but do\n  not prove that a shortage exists or allocate scarce stock. Step affordability is\n  checked against a world-supplied snapshot; the planner does not reserve or consume\n  resources. The world remains responsible for authoritative accounting and must\n  prevent two citizens from spending the same stock. Replanning preserves completed\n  work and refuses to discard in-progress actions until the world reports an outcome.\n  JSON persistence covers planning state only, not the citizen's full mind or world state.
 - Randomness is not used in the first decision model, making tests reproducible.
 
 ## Run tests
