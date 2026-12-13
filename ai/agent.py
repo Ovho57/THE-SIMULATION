@@ -253,4 +253,10 @@ class CitizenAgent:
                 "relationships":self.social.status(),
                 "self_model":self.self_model.status(),
                 "metacognition":self.metacognition.status(),
-                "development":self.development.status()}
+                "development":self.development.status(),
+                "planning":{
+                    "active_goals":[g.goal_id for g in self.planning.ranked_active_goals()],
+                    "plan_count":len(self.planning.plans),
+                    "ready_actions":self.planning.ready_action_names(),
+                    "resource_conflicts":self.planning.goal_conflicts(),
+                }}
