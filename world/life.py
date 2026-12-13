@@ -125,10 +125,11 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
     # A failed or blocked attempt is still remembered, but it should not teach
     # the citizen that the method was successful.
     success = max(0.0, min(1.0, quality if available else 0.08))
-    agent.development.learn(DevelopmentExperience(
-        domain=occupation, outcome=success, intensity=0.65, source_type="self",
-        description=f"Practised {task}: {detail}.", world_time=world_hour,
-    ))
+    if agent.learning_enabled:
+        agent.development.learn(DevelopmentExperience(
+            domain=occupation, outcome=success, intensity=0.65, source_type="self",
+            description=f"Practised {task}: {detail}.", world_time=world_hour,
+        ))
     return task, detail, success, output
 
 
