@@ -15,6 +15,7 @@ from ai.planning import PlanningSystem
 from ai.planning_models import LongTermGoal, Plan, SubGoal
 from ai.neural import NeuralActionModel, action_features
 from ai.learning import ExperienceReplay
+from ai.identity import IdentityProfile, LifeEvent
 
 
 @dataclass
@@ -42,6 +43,7 @@ class CitizenAgent:
     _last_decision_features: tuple[float, ...] | None = field(default=None, init=False, repr=False)
     experience_replay: ExperienceReplay = field(default_factory=ExperienceReplay, repr=False)
     learning_enabled: bool = True
+    identity: IdentityProfile = field(default_factory=IdentityProfile)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -64,6 +66,7 @@ class CitizenAgent:
     def perceive(self,event: PerceivedEvent,world_time: int=0):
         """Encode an event into this citizen's subjective memory and affect."""
         self.remember(event.description,event.tags,event.importance*.2,world_time)
+        self.identity.record_event(LifeEvent(event.description, event.tags, world_time, 0.0, event.importance))
         if "threat" in event.tags or "danger" in event.tags:
             self.emotions.adjust(fear=.08*event.importance,stress=.05*event.importance)
         if "success" in event.tags:
@@ -141,7 +144,7 @@ class CitizenAgent:
                                          tuple(self.goals),self.emotions,memories,learned,
                                          self.development.skills,
                                          self.planning.ready_action_names(),
-                                         self.neural_model)
+                                         self.neural_model,self.identity)
         selected = self.last_decision.action
         previous = learned.get(selected.name, 0.0)
         self._last_decision_features = action_features(
@@ -157,6 +160,11 @@ class CitizenAgent:
                 target = max(0.0, min(1.0, (emotional_weight + 1.0) / 2.0))
                 self.experience_replay.learn(self.neural_model, self._last_decision_features, target)
             self._last_decision_features = None
+        self.identity.record_event(LifeEvent(
+            f"Attempted {action_name}: {outcome}",
+            tags + (action_name.lower().replace(" ", "_"),), world_time,
+            emotional_weight, min(1.0, 0.35 + abs(emotional_weight) * 0.5),
+        ))
         self.remember(f"Attempted {action_name}: {outcome}",
                       tuple(set(tags)|{"action",action_name.lower().replace(" ","_")}),
                       emotional_weight,world_time,"outcome")
@@ -316,6 +324,7 @@ class CitizenAgent:
                 "relationships":self.social.status(),
                 "knowledge":self.knowledge.status(),
                 "self_model":self.self_model.status(),
+                "identity":self.identity.status(),
                 "metacognition":self.metacognition.status(),
                 "development":self.development.status(),
                 "neural_model":self.neural_model.status(),
