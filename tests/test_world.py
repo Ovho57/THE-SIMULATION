@@ -87,10 +87,11 @@ class MedievalWorldTests(unittest.TestCase):
         citizen = world.citizens["c05"]
         settlement = world.settlements[citizen.settlement_id]
         settlement.change_stock(Resource.GRAIN, -19.8)
+        citizen.agent.needs.change(NeedType.FOOD, -65)
         before = settlement.stock(Resource.GRAIN)
         engine.tick(2)
         after = settlement.stock(Resource.GRAIN)
-        self.assertLessEqual(after, before)
+        self.assertLess(after, before)
 
     def test_tick_rejects_zero_hours(self):
         world, engine = create_founders_world()
