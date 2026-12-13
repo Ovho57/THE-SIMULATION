@@ -7,6 +7,8 @@ from world.models import (
 )
 from world.scenario import create_founders_world
 from world.life import _perform_occupation_work
+from world.economy import clear_market
+from world.governance import run_governance
 
 
 class MedievalWorldTests(unittest.TestCase):
@@ -148,6 +150,48 @@ class MedievalWorldTests(unittest.TestCase):
         after = farmer.agent.development.skills["farmer"]
         self.assertGreater(after, before)
         self.assertEqual(farmer.agent.development.exposure_counts["farmer"], 4)
+
+
+    def test_sleep_schedule_activates_during_night(self):
+        world, engine = create_founders_world()
+        citizen = world.citizens["c05"]
+        citizen.agent.needs.change(NeedType.REST, -80)
+        world.calendar.hour = 23
+        events = engine.tick(1)
+        action = next(event.description for event in events
+                      if event.category == "citizen_action"
+                      and event.description.startswith(f"{citizen.agent.name} chose"))
+        self.assertIn("sleep", action)
+
+    def test_governance_collects_real_tax_and_funds_food_relief(self):
+        world, _ = create_founders_world()
+        house = world.houses["house_mere"]
+        seat = world.settlements["willowmere"]
+        donor = world.settlements["alderkeep"]
+        seat.change_stock(Resource.GRAIN, -seat.stock(Resource.GRAIN))
+        treasury_before = house.treasury
+        coin_before = seat.stock(Resource.COIN)
+        events = run_governance(world, 24)
+        self.assertGreater(house.treasury, treasury_before - 2.0)
+        self.assertLess(seat.stock(Resource.COIN), coin_before)
+        self.assertTrue(any(item[1] == "house_relief" for item in events))
+        self.assertGreater(seat.stock(Resource.GRAIN), 0)
+        self.assertGreater(donor.stock(Resource.GRAIN), 0)
+
+    def test_market_trades_goods_for_coin_without_creating_resources(self):
+        world, _ = create_founders_world()
+        buyer = world.settlements["thornford"]
+        seller = world.settlements["alderkeep"]
+        buyer.change_stock(Resource.GRAIN, -buyer.stock(Resource.GRAIN))
+        total_grain_before = sum(s.stock(Resource.GRAIN) for s in world.settlements.values())
+        total_coin_before = sum(s.stock(Resource.COIN) for s in world.settlements.values())
+        events = clear_market(world, 24)
+        total_grain_after = sum(s.stock(Resource.GRAIN) for s in world.settlements.values())
+        total_coin_after = sum(s.stock(Resource.COIN) for s in world.settlements.values())
+        self.assertGreater(buyer.stock(Resource.GRAIN), 0)
+        self.assertEqual(total_grain_before, total_grain_after)
+        self.assertAlmostEqual(total_coin_before, total_coin_after)
+        self.assertTrue(any(item[1] == "market_trade" for item in events))
 
     def test_tick_rejects_zero_hours(self):
         world, engine = create_founders_world()
