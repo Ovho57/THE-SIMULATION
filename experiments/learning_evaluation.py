@@ -1,8 +1,9 @@
-"""Repeatable long-run citizen-learning evaluation.
+"""Paired learning-vs-fixed-policy evaluation for the Vale of Alder.
 
-Run from the repository root:
-    python -m experiments.learning_evaluation --days 90
-The report is descriptive instrumentation, not proof that the agents are intelligent.
+Run: python -m experiments.learning_evaluation --days 90
+Both groups start from the same deterministic founder scenario. The control
+group still acts and experiences the same world rules, but its adaptive skill,
+action-outcome and online neural updates are disabled.
 """
 import argparse
 import json
@@ -11,79 +12,96 @@ from collections import defaultdict
 
 from world.scenario import create_founders_world
 
+SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:\\.[0-9]+)?)")
 
-SUCCESS_PATTERN = re.compile(r"success ([0-9]+(?:\.[0-9]+)?)")
+
+def _run_group(days: int, learning_enabled: bool) -> dict:
+    world, engine = create_founders_world()
+    for citizen in world.citizens.values():
+        citizen.agent.learning_enabled = learning_enabled
+
+    total_hours = days * world.calendar.hours_per_day
+    early_end = max(1, total_hours // 4)
+    late_start = total_hours * 3 // 4
+    samples = {"early": defaultdict(list), "late": defaultdict(list)}
+    decisions = defaultdict(int)
+    travel_arrivals = conversations = 0
+
+    for elapsed in range(1, total_hours + 1):
+        for event in engine.tick(1):
+            if event.category == "travel_arrival":
+                travel_arrivals += 1
+            elif event.category == "conversation":
+                conversations += 1
+            elif event.category == "citizen_action":
+                match = SUCCESS_PATTERN.search(event.description)
+                if not match:
+                    continue
+                citizen = next((c for c in world.citizens.values()
+                                if c.agent.name in event.description), None)
+                if citizen is None:
+                    continue
+                decisions[citizen.occupation] += 1
+                bucket = "early" if elapsed <= early_end else (
+                    "late" if elapsed >= late_start else None
+                )
+                if bucket:
+                    samples[bucket][citizen.occupation].append(float(match.group(1)))
+
+    citizen_results = {}
+    for citizen in world.citizens.values():
+        occupation = citizen.occupation
+        citizen_results[citizen.citizen_id] = {
+            "occupation": occupation,
+            "skill": round(citizen.agent.development.skills.get(occupation, 0.0), 5),
+            "work_decisions": decisions[occupation],
+            "neural_updates": citizen.agent.neural_model.training_examples
+                - citizen.agent.neural_model.status().get("pretraining_examples", 0),
+        }
+
+    comparison = {}
+    for occupation in sorted(set(samples["early"]) | set(samples["late"])):
+        early, late = samples["early"][occupation], samples["late"][occupation]
+        comparison[occupation] = {
+            "early_mean": round(sum(early) / len(early), 5) if early else None,
+            "late_mean": round(sum(late) / len(late), 5) if late else None,
+            "early_n": len(early),
+            "late_n": len(late),
+        }
+    return {
+        "citizens": citizen_results,
+        "occupation_success": comparison,
+        "travel_arrivals": travel_arrivals,
+        "conversations": conversations,
+    }
 
 
 def run_evaluation(days: int = 90) -> dict:
     if days < 1:
         raise ValueError("days must be at least one.")
-    world, engine = create_founders_world()
-    initial_skills = {
-        citizen.citizen_id: dict(citizen.agent.development.skills)
-        for citizen in world.citizens.values()
-    }
-    total_hours = days * world.calendar.hours_per_day
-    early_cutoff = max(1, total_hours // 4)
-    late_start = total_hours * 3 // 4
-    early_success = defaultdict(list)
-    late_success = defaultdict(list)
-    action_counts = defaultdict(int)
-    travel_events = 0
-    conversation_events = 0
-
-    for elapsed in range(1, total_hours + 1):
-        for event in engine.tick(1):
-            if event.category == "travel_arrival":
-                travel_events += 1
-            elif event.category == "conversation":
-                conversation_events += 1
-            elif event.category == "citizen_action":
-                match = SUCCESS_PATTERN.search(event.description)
-                if match:
-                    occupation = next(
-                        (citizen.occupation for citizen in world.citizens.values()
-                         if citizen.agent.name in event.description),
-                        "unknown",
-                    )
-                    value = float(match.group(1))
-                    action_counts[occupation] += 1
-                    if elapsed <= early_cutoff:
-                        early_success[occupation].append(value)
-                    elif elapsed >= late_start:
-                        late_success[occupation].append(value)
-
-    skills = {
-        citizen.citizen_id: {
-            "occupation": citizen.occupation,
-            "initial": initial_skills[citizen.citizen_id].get(citizen.occupation, 0.0),
-            "final": citizen.agent.development.skills.get(citizen.occupation, 0.0),
-            "work_decisions": action_counts[citizen.occupation],
-            "neural_examples": citizen.agent.neural_model.training_examples,
-        }
-        for citizen in world.citizens.values()
-    }
-    averages = {}
-    for occupation in sorted(set(early_success) | set(late_success)):
-        early = early_success[occupation]
-        late = late_success[occupation]
-        averages[occupation] = {
-            "early_work_success_mean": round(sum(early) / len(early), 4) if early else None,
-            "late_work_success_mean": round(sum(late) / len(late), 4) if late else None,
-            "early_samples": len(early),
-            "late_samples": len(late),
+    adaptive = _run_group(days, True)
+    fixed = _run_group(days, False)
+    paired = {}
+    for citizen_id, learned in adaptive["citizens"].items():
+        control = fixed["citizens"][citizen_id]
+        paired[citizen_id] = {
+            "occupation": learned["occupation"],
+            "adaptive_final_skill": learned["skill"],
+            "fixed_final_skill": control["skill"],
+            "adaptive_work_decisions": learned["work_decisions"],
+            "fixed_work_decisions": control["work_decisions"],
         }
     return {
-        "days_simulated": days,
-        "world_hours": total_hours,
-        "travel_arrivals": travel_events,
-        "conversations": conversation_events,
-        "citizens": skills,
-        "occupation_comparison": averages,
+        "days_simulated_per_group": days,
+        "world_hours_per_group": days * 24,
+        "adaptive_learning": adaptive,
+        "fixed_learning_control": fixed,
+        "paired_citizen_comparison": paired,
         "interpretation": (
-            "Compare early and late work-success samples and skill changes. "
-            "Differences are descriptive; controlled baselines and repeated seeds "
-            "are still needed before attributing improvement to learning."
+            "This is a deterministic paired pilot, not a broad scientific proof. "
+            "Compare matched citizens and occupation outcomes. Run multiple "
+            "starting conditions and seeds, and add resource/output metrics "
+            "before concluding that learning improves society."
         ),
     }
 
@@ -91,13 +109,12 @@ def run_evaluation(days: int = 90) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--days", type=int, default=90)
-    parser.add_argument("--output", type=str, default="")
+    parser.add_argument("--output", default="")
     args = parser.parse_args()
-    report = run_evaluation(args.days)
-    rendered = json.dumps(report, indent=2, sort_keys=True)
+    rendered = json.dumps(run_evaluation(args.days), indent=2, sort_keys=True)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as handle:
-            handle.write(rendered + "\n")
+            handle.write(rendered + "\\n")
     print(rendered)
 
 
