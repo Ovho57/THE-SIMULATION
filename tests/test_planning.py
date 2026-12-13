@@ -157,5 +157,38 @@ class TestPlanningSystem(unittest.TestCase):
         self.assertEqual(self.system.plans["farm-plan"].revisions, [revision])
 
 
+    def test_multiple_plans_for_one_goal_are_aggregated(self):
+        self.system.add_plan(Plan("equipment-plan", "farm", [
+            PlanStep("tools", "Acquire tools", "buy_tools", "Tools acquired",
+                     "World confirms tools")
+        ]))
+        self.system.start_step("farm-plan", "learn", 1)
+        self.system.record_step_outcome("farm-plan", "learn", True, "Learned", 2)
+        self.system.start_step("farm-plan", "land", 3)
+        self.system.record_step_outcome("farm-plan", "land", True, "Land secured", 4)
+        goal = self.system.goals["farm"]
+        self.assertEqual(goal.progress, 0.5)
+        self.assertEqual(goal.status, GoalStatus.ACTIVE)
+        self.system.start_step("equipment-plan", "tools", 5)
+        self.system.record_step_outcome(
+            "equipment-plan", "tools", True, "Tools acquired", 6
+        )
+        self.assertEqual(goal.progress, 1.0)
+        self.assertEqual(goal.status, GoalStatus.COMPLETED)
+
+    def test_replanning_reopens_a_previously_completed_goal(self):
+        self.system.start_step("farm-plan", "learn", 1)
+        self.system.record_step_outcome("farm-plan", "learn", True, "Learned", 2)
+        self.system.start_step("farm-plan", "land", 3)
+        self.system.record_step_outcome("farm-plan", "land", True, "Land secured", 4)
+        self.assertEqual(self.system.goals["farm"].status, GoalStatus.COMPLETED)
+        self.system.replan("farm-plan", [
+            PlanStep("maintain", "Maintain the farm", "maintain_farm",
+                     "Farm maintained", "World confirms maintenance")
+        ], "A new maintenance task is required", 5)
+        self.assertEqual(self.system.goals["farm"].status, GoalStatus.ACTIVE)
+        self.assertLess(self.system.goals["farm"].progress, 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()
