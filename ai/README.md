@@ -25,11 +25,11 @@ mind.
    speaker twice as independent evidence. Claim provenance is carried through relays,
   reducing duplicate counting when the same original report reaches a citizen by
   multiple social paths.
-10. **Consolidate:** recurring or highly significant episodes can be grouped into
+10. **Communicate:** express structured meanings as simple English utterances, interpret a limited set of phrase patterns, and take turns through a bounded dialogue history.\n11. **Consolidate:** recurring or highly significant episodes can be grouped into
   personal memory themes without deleting the original episodes.
-11. **Self-reflection:** outcomes update a citizen's self-estimated competence and
+12. **Self-reflection:** outcomes update a citizen's self-estimated competence and
    reflection record, allowing lessons from experience to influence later choices.
-12. **Development:** explicit life-stage advancement and experiences gradually
+13. **Development:** explicit life-stage advancement and experiences gradually
    shape domain skills, interests and repeated habits across a citizen's life.
 
 ## Modules
@@ -47,7 +47,7 @@ mind.
 - `planning_persistence.py`: versioned JSON save/restore for goals, plans, step status, dependencies, outcomes and resource requirements.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
-- `knowledge.py`: private claim stores, trust-weighted claim transmission, provenance and duplicate-source protection.
+- `knowledge.py`: private claim stores, trust-weighted claim transmission, provenance and duplicate-source protection.\n- `language.py`: structured meaning frames, simple English generation, basic phrase interpretation and individual style settings.\n- `dialogue.py`: bounded conversation history, turn-taking and basic listener responses.
 - `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
 - `development.py`: simplified life-stage classification and experience-driven skills, interests and habits; age alone grants no abilities; learned skills can affect eligible action choices.
 - `needs.py`: simple time-based need dynamics.
