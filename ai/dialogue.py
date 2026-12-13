@@ -8,6 +8,7 @@ class DialogueManager:
     language: LanguageEngine = field(default_factory=LanguageEngine)
     history: list[Utterance] = field(default_factory=list)
     max_history: int = 100
+    conversation_context: dict[tuple[str, str], str] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.max_history < 1:
@@ -26,7 +27,10 @@ class DialogueManager:
                 world_time: int = 0) -> Utterance:
         """Interpret a message and produce a basic context-aware next turn."""
         interpreted = self.language.interpret(utterance.text)
-        response_meaning = self._response_to(interpreted)
+        pair = tuple(sorted((listener_id, utterance.speaker_id)))
+        if utterance.meaning.intent == Intent.CLAIM and utterance.meaning.detail:
+            self.conversation_context[pair] = utterance.meaning.detail
+        response_meaning = self._response_to(interpreted, self.conversation_context.get(pair, ""))
         response = Utterance(
             listener_id, utterance.speaker_id,
             self.language.generate(response_meaning), response_meaning, world_time
@@ -37,11 +41,13 @@ class DialogueManager:
         return response
 
     @staticmethod
-    def _response_to(meaning: MeaningFrame) -> MeaningFrame:
+    def _response_to(meaning: MeaningFrame, context: str = "") -> MeaningFrame:
         if meaning.intent == Intent.GREETING:
             return MeaningFrame(Intent.GREETING)
         if meaning.intent == Intent.QUESTION:
-            return MeaningFrame(Intent.CLAIM, detail="I heard your question. I do not know the answer yet.")
+            if context:
+                return MeaningFrame(Intent.CLAIM, detail=f"I was referring to this: {context}")
+            return MeaningFrame(Intent.CLAIM, detail="I heard your question, but I do not know the answer yet.")
         if meaning.intent == Intent.REQUEST:
             return MeaningFrame(Intent.CLAIM, detail="I understand that you are asking for help.")
         if meaning.intent == Intent.THANKS:
