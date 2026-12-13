@@ -1,0 +1,71 @@
+"""Tests for autonomous travel, conversations and long-run evaluation."""
+import unittest
+
+from world.movement import advance_autonomous_travel, shortest_path
+from world.scenario import create_founders_world
+
+
+class AutonomousTravelTests(unittest.TestCase):
+    def test_pathfinder_routes_around_impassable_mountain(self):
+        from world.models import MapTile, Terrain, WorldMap
+        tiles = {
+            (0, 0): MapTile(0, 0, Terrain.PLAINS),
+            (1, 0): MapTile(1, 0, Terrain.MOUNTAIN),
+            (2, 0): MapTile(2, 0, Terrain.PLAINS),
+            (0, 1): MapTile(0, 1, Terrain.PLAINS),
+            (1, 1): MapTile(1, 1, Terrain.PLAINS),
+            (2, 1): MapTile(2, 1, Terrain.PLAINS),
+        }
+        route = shortest_path(WorldMap(3, 2, tiles), (0, 0), (2, 0))
+        self.assertIsNotNone(route)
+        self.assertNotIn((1, 0), route)
+        self.assertEqual(route[0], (0, 0))
+        self.assertEqual(route[-1], (2, 0))
+
+    def test_scout_autonomously_visits_other_settlements(self):
+        world, _ = create_founders_world()
+        scout = world.citizens["c07"]
+        original = scout.settlement_id
+        events = []
+        for hour in range(1, 30):
+            events.extend(advance_autonomous_travel(world, hour))
+        self.assertNotEqual(scout.settlement_id, original)
+        self.assertTrue(any(event.category == "travel_arrival" for event in events))
+        self.assertTrue(any(
+            tag.startswith("visited_settlement:")
+            for entry in scout.agent.memory.recent(limit=len(scout.agent.memory))
+            for tag in entry.tags
+        ))
+
+    def test_herbalist_travels_toward_better_gathering_terrain(self):
+        world, _ = create_founders_world()
+        herbalist = world.citizens["c04"]
+        for hour in range(1, 20):
+            advance_autonomous_travel(world, hour)
+        self.assertEqual(herbalist.settlement_id, "willowmere")
+
+
+class ConversationAndEvaluationTests(unittest.TestCase):
+    def test_world_tick_creates_multi_turn_conversation(self):
+        world, engine = create_founders_world()
+        events = engine.tick(2)
+        self.assertTrue(any(event.category == "conversation" for event in events))
+        turns = engine.communication.dialogue.conversation_between("c01", "c02")
+        self.assertEqual(len(turns), 4)
+        self.assertTrue(all(turn.text for turn in turns))
+        self.assertTrue(any(
+            "received_message" in entry.tags
+            for entry in world.citizens["c02"].agent.memory.recent(limit=20)
+        ))
+
+    def test_long_run_evaluation_returns_comparable_measurements(self):
+        from experiments.learning_evaluation import run_evaluation
+        report = run_evaluation(days=2)
+        self.assertEqual(report["world_hours"], 48)
+        self.assertIn("citizens", report)
+        self.assertIn("occupation_comparison", report)
+        self.assertGreaterEqual(report["conversations"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
