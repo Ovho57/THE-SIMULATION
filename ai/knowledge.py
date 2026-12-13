@@ -71,7 +71,10 @@ class KnowledgeStore:
         # Trust changes how strongly the recipient moves toward the speaker's
         # confidence; it never turns testimony into certainty.
         credibility = max(0.1, min(0.9, 0.5 + 0.4 * trust))
-        weighted_confidence = 0.5 + (incoming.confidence - 0.5) * (2.0 * credibility)
+        weighted_confidence = max(
+            0.0,
+            min(1.0, 0.5 + (incoming.confidence - 0.5) * (2.0 * credibility)),
+        )
         if existing is None:
             received = SharedClaim(
                 incoming.claim_id, incoming.proposition, weighted_confidence,
