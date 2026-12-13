@@ -12,17 +12,19 @@ mind.
 3. **Remember:** store an experience in bounded personal memory.
 4. **Motivate:** unmet needs create and update short-term goals; citizens can
    also hold longer-term goals.
-5. **Decide:** score only the actions the world says are currently available.
-6. **Act:** the world engine will execute the selected action (not this package).
-7. **Learn/adapt:** action outcomes update a running personal success estimate,
+5. **Plan:** maintain long-term goals, subgoals and dependent plan steps; ready
+   plan actions can influence the decision score.
+6. **Decide:** score only the actions the world says are currently available.
+7. **Act:** the world engine will execute the selected action (not this package).
+8. **Learn/adapt:** action outcomes update a running personal success estimate,
    and explicit beliefs can be revised using evidence.
-8. **Social exchange:** interactions update each citizen's separate relationship
+9. **Social exchange:** interactions update each citizen's separate relationship
    model; claims from other citizens are considered with a trust-based evidence weight.
-9. **Consolidate:** recurring or highly significant episodes can be grouped into
+10. **Consolidate:** recurring or highly significant episodes can be grouped into
   personal memory themes without deleting the original episodes.
-10. **Self-reflection:** outcomes update a citizen's self-estimated competence and
+11. **Self-reflection:** outcomes update a citizen's self-estimated competence and
    reflection record, allowing lessons from experience to influence later choices.
-11. **Development:** explicit life-stage advancement and experiences gradually
+12. **Development:** explicit life-stage advancement and experiences gradually
    shape domain skills, interests and repeated habits across a citizen's life.
 
 ## Modules
@@ -34,7 +36,9 @@ mind.
 - `decision.py`: transparent scoring with need, goal, personality, emotion,
   relevant-memory and learned-action contributions; returns alternatives and
   reasons.
-- `agent.py`: composes the cognitive cycle for one citizen.
+- `agent.py`: composes the cognitive cycle for one citizen and connects planning to action choice.
+- `planning_models.py`: validated long-term goals, subgoals, plans, dependent steps, revisions and assessments.
+- `planning.py`: goal/plan registry, prerequisite readiness, execution-state tracking, outcome recording, retries and deadline assessment.
 - `discovery.py`: bounded anomaly observations, curiosity and evidence-updated hypotheses.
 - `social.py`: individual relationship records, familiarity, trust and trust-weighted testimony.
 - `self_model.py`: revisable identity, roles, perceived competence, autobiographical notes and bounded metacognitive reflections.
@@ -60,7 +64,11 @@ mind.
   the world update uncertainty directly; keyword interpretation is only a
   fallback for manually entered reflections.
 - Need-driven goals are rule-based and limited to the needs model currently
-  implemented.
+  implemented. Long-term planning is a first implementation: plan steps must
+  be linked manually to exact world action names, and the world engine must
+  explicitly start steps and report outcomes. Automatic plan generation,
+  resource-aware search, multi-plan conflict resolution and persistence are
+  not implemented yet.
 - Randomness is not used in the first decision model, making tests reproducible.
 
 ## Run tests
@@ -74,7 +82,8 @@ python -m unittest discover -s tests -v
 ## Current limitations
 
 This is a stronger prototype foundation, not a finished human-level AI. It
-still lacks social/relationship cognition, language understanding, nuanced
-long-term planning, natural-language understanding, collective intelligence, language understanding, calibrated learning, genetics,
-world-action execution, and integration with a functioning society. These
-require separate designs and tests before citizens can populate the world.
+still lacks natural-language understanding, collective intelligence,
+calibrated learning, genetics and inheritance, automatic plan generation,
+resource-aware planning, a world-action execution engine, persistence across
+saved sessions, and integration with a functioning society. These require
+separate designs and tests before citizens can populate the world.
