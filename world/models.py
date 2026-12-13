@@ -26,6 +26,8 @@ class Resource(str, Enum):
     STONE = "stone"
     IRON = "iron"
     LIVESTOCK = "livestock"
+    WOOL = "wool"
+    HERBS = "herbs"
     COIN = "coin"
 
 
