@@ -1,24 +1,147 @@
-"""Citizen daily decisions driven by world conditions and personal needs."""
+"""Citizen decisions and occupation work grounded in settlement conditions."""
 from __future__ import annotations
+
 from ai.development import DevelopmentExperience
 from ai.models import ActionOption, NeedType
-from world.models import Resource
+from world.models import Resource, Terrain
+
+
+def _work_context(world, citizen, settlement):
+    """Return an occupation task and a context-sensitive success estimate."""
+    occupation = citizen.occupation.lower()
+    skill = citizen.agent.development.skills.get(occupation, 0.0)
+    tile = world.map.tile_at(citizen.x, citizen.y)
+    weather = world.weather.lower()
+    weather_factor = 0.65 if weather in {"storm", "drought", "snow"} else 1.0
+
+    if occupation == "farmer":
+        season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(
+            world.calendar.season, 0.7
+        )
+        available = settlement.fields > 0
+        return "tend fields", available, max(0.0, min(1.0, 0.35 + skill * 0.45 + season_factor * 0.2)) * weather_factor
+    if occupation == "blacksmith":
+        available = settlement.stock(Resource.IRON) >= 0.2 and settlement.stock(Resource.TIMBER) >= 0.1
+        return "forge goods", available, max(0.0, min(1.0, 0.4 + skill * 0.6))
+    if occupation == "weaver":
+        available = settlement.stock(Resource.LIVESTOCK) >= 0.5
+        return "shear and weave wool", available, max(0.0, min(1.0, 0.35 + skill * 0.6))
+    if occupation == "herbalist":
+        suitable_ground = tile.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
+        available = suitable_ground or settlement.stock(Resource.HERBS) > 0
+        terrain_factor = 1.0 if suitable_ground else 0.35
+        return "gather herbs", available, max(0.0, min(1.0, 0.3 + skill * 0.55 + terrain_factor * 0.15)) * weather_factor
+    if occupation == "healer":
+        available = settlement.stock(Resource.HERBS) >= 0.1
+        return "treat the sick", available, max(0.0, min(1.0, 0.4 + skill * 0.6))
+    if occupation == "scout":
+        return "survey nearby terrain", True, max(0.0, min(1.0, 0.35 + skill * 0.55 + (0.1 if tile.road else 0.0))) * weather_factor
+    if occupation == "scribe":
+        return "maintain settlement records", True, max(0.0, min(1.0, 0.4 + skill * 0.55))
+    if occupation == "steward":
+        return "inspect settlement stores", True, max(0.0, min(1.0, 0.4 + skill * 0.55))
+    return "perform general labour", True, max(0.0, min(1.0, 0.35 + skill * 0.55))
+
+
+def _perform_occupation_work(world, citizen, settlement, world_hour):
+    """Apply one occupation's actual effects; never spend unavailable inputs."""
+    agent = citizen.agent
+    occupation = citizen.occupation.lower()
+    task, available, quality = _work_context(world, citizen, settlement)
+    skill = agent.development.skills.get(occupation, 0.0)
+    output = 0.0
+    detail = "conditions prevented useful work"
+
+    if available and occupation == "farmer":
+        season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(
+            world.calendar.season, 0.7
+        )
+        weather_factor = 0.5 if world.weather.lower() in {"storm", "drought", "snow"} else 1.0
+        output = settlement.fields * 0.08 * season_factor * weather_factor * (0.5 + skill)
+        settlement.change_stock(Resource.GRAIN, output)
+        detail = f"harvested {output:.3f} grain"
+    elif available and occupation == "blacksmith":
+        settlement.change_stock(Resource.IRON, -0.2)
+        settlement.change_stock(Resource.TIMBER, -0.1)
+        output = 0.35 + skill * 0.65
+        settlement.change_stock(Resource.COIN, output)
+        detail = f"used 0.2 iron and 0.1 timber to make goods worth {output:.3f} coin"
+    elif available and occupation == "weaver":
+        output = min(0.4, settlement.stock(Resource.LIVESTOCK) * 0.08) * (0.5 + skill)
+        settlement.change_stock(Resource.WOOL, output)
+        detail = f"produced {output:.3f} wool from the settlement flock"
+    elif available and occupation == "herbalist":
+        tile = world.map.tile_at(citizen.x, citizen.y)
+        terrain_factor = 1.0 if tile.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS} else 0.25
+        output = 0.18 * terrain_factor * (0.5 + skill)
+        settlement.change_stock(Resource.HERBS, output)
+        detail = f"gathered {output:.3f} herbs"
+    elif available and occupation == "healer":
+        settlement.change_stock(Resource.HERBS, -0.1)
+        agent.needs.change(NeedType.SAFETY, 5.0 + skill * 5.0)
+        output = 0.1
+        detail = "used 0.1 herbs to treat a resident and improve community safety"
+    elif available and occupation == "scout":
+        tile = world.map.tile_at(citizen.x, citizen.y)
+        agent.remember(
+            f"Surveyed {tile.terrain.value} near ({citizen.x}, {citizen.y}).",
+            ("scouting", "terrain", tile.terrain.value), 0.1 + skill * 0.2,
+            world_hour, "survey",
+        )
+        output = quality
+        detail = f"surveyed the {tile.terrain.value} around the settlement"
+    elif available and occupation == "scribe":
+        agent.remember(
+            f"Reviewed the records of {settlement.name}.",
+            ("records", "settlement", "administration"), 0.1 + skill * 0.2,
+            world_hour, "work",
+        )
+        output = quality
+        detail = f"updated records for {settlement.name}"
+    elif available and occupation == "steward":
+        stores = ", ".join(
+            f"{resource.value} {settlement.stock(resource):.1f}" for resource in Resource
+        )
+        agent.remember(
+            f"Inspected stores at {settlement.name}: {stores}.",
+            ("stores", "administration", "stewardship"), 0.1 + skill * 0.2,
+            world_hour, "inspection",
+        )
+        output = quality
+        detail = f"inspected the stores at {settlement.name}"
+    elif available:
+        output = quality
+        detail = f"completed {task}"
+
+    # A failed or blocked attempt is still remembered, but it should not teach
+    # the citizen that the method was successful.
+    success = max(0.0, min(1.0, quality if available else 0.08))
+    agent.development.learn(DevelopmentExperience(
+        domain=occupation, outcome=success, intensity=0.65, source_type="self",
+        description=f"Practised {task}: {detail}.", world_time=world_hour,
+    ))
+    return task, detail, success, output
 
 
 def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
     """Let each citizen choose and experience one action in the current world state."""
     from world.engine import WorldEvent
+
     events = []
     for citizen in sorted(world.citizens.values(), key=lambda item: item.citizen_id):
         agent = citizen.agent
         settlement = world.settlements[citizen.settlement_id]
+        task, work_available, _ = _work_context(world, citizen, settlement)
         actions = [
             ActionOption("Rest", need_relief={NeedType.REST: 12},
-                         energy_cost=0.0, memory_tags=("rest",)),
-            ActionOption("Work", need_relief={NeedType.PURPOSE: 7},
-                         energy_cost=0.08, memory_tags=("work",),
-                         skill_requirements={citizen.occupation: 0.25}),
+                         memory_tags=("rest",)),
         ]
+        if work_available:
+            actions.append(ActionOption(
+                "Work", need_relief={NeedType.PURPOSE: 7},
+                energy_cost=0.08, memory_tags=("work", task.replace(" ", "_")),
+                skill_requirements={citizen.occupation: 0.25},
+            ))
         if settlement.stock(Resource.GRAIN) >= 0.2:
             actions.append(ActionOption(
                 "Eat", need_relief={NeedType.FOOD: 14},
@@ -53,21 +176,16 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             emotional_weight = min(0.8, gain / 17.5)
             outcome = f"meal restored {gain:.1f} food; settlement grain decreased by 0.2"
         elif action.name == "Work":
+            task, detail, success, output = _perform_occupation_work(
+                world, citizen, settlement, world_hour
+            )
             before = agent.needs.satisfaction(NeedType.PURPOSE)
             agent.needs.change(NeedType.PURPOSE, 7)
             agent.needs.change(NeedType.REST, -4)
             gain = agent.needs.satisfaction(NeedType.PURPOSE) - before
-            skill_before = agent.development.skills.get(citizen.occupation, 0.0)
-            experience_outcome = max(0.0, min(1.0, 0.55 + skill_before * 0.35))
-            agent.development.learn(DevelopmentExperience(
-                domain=citizen.occupation, outcome=experience_outcome,
-                intensity=0.65, source_type="self",
-                description=f"Practised {citizen.occupation} work.",
-                world_time=world_hour,
-            ))
-            emotional_weight = max(-0.2, min(0.65, gain / 20.0 - 0.12))
-            outcome = (f"worked as a {citizen.occupation}; purpose changed by {gain:.1f}; "
-                       f"skill is now {agent.development.skills[citizen.occupation]:.3f}")
+            emotional_weight = max(-0.35, min(0.65, (success - 0.5) * 0.8 + gain / 40.0))
+            outcome = (f"{task}: {detail}; success {success:.2f}; "
+                       f"{citizen.occupation} skill now {agent.development.skills[citizen.occupation]:.3f}")
         elif action.name == "Socialise":
             companion = companions[0]
             quality = 0.35
@@ -82,7 +200,7 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
 
         agent.record_outcome(
             action.name, outcome, world_hour, emotional_weight,
-            tags=("world_action", action.name.lower()),
+            tags=("world_action", action.name.lower(), citizen.occupation),
         )
         events.append(WorldEvent(
             world_hour, "citizen_action",
