@@ -1,10 +1,13 @@
 """Tests for persistent identity, history and identity-sensitive choices."""
 import unittest
+import tempfile
+from pathlib import Path
 
 from ai.agent import CitizenAgent
 from ai.identity import CitizenBiography, IdentityProfile, LifeEvent
 from ai.models import ActionOption
 from world.scenario import create_founders_world
+from world.persistence import load_world, save_world
 
 
 class CitizenIdentityTests(unittest.TestCase):
@@ -65,6 +68,23 @@ class CitizenIdentityTests(unittest.TestCase):
         agent.record_outcome("Work", "A useful day", 9, .8, ("work",))
         self.assertTrue(any("Attempted Work" in event.description
                             for event in agent.identity.history))
+
+    def test_identity_survives_world_save_and_load(self):
+        world, engine = create_founders_world(seed=44)
+        citizen = world.citizens["c05"].agent
+        citizen.identity.record_event(LifeEvent(
+            "A successful harvest strengthened confidence in cultivation.",
+            ("cultivation",), 40, .9, .9
+        ))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "identity-save.json"
+            save_world(world, engine, path)
+            loaded_world, _ = load_world(path)
+        restored = loaded_world.citizens["c05"].agent.identity
+        self.assertEqual(restored.biography, citizen.identity.biography)
+        self.assertEqual(restored.values, citizen.identity.values)
+        self.assertEqual(restored.preferences, citizen.identity.preferences)
+        self.assertEqual(restored.history, citizen.identity.history)
 
     def test_identity_status_is_inspectable(self):
         status = IdentityProfile().status()
