@@ -204,6 +204,26 @@ class MedievalWorldTests(unittest.TestCase):
         self.assertIn("harvest", agent.memory_consolidator.themes)
         self.assertEqual(agent.memory_consolidator.themes["harvest"].episode_count, 2)
 
+
+    def test_social_encounter_order_and_pairing_can_vary_by_seed(self):
+        def first_encounter(seed):
+            world, engine = create_founders_world(seed=seed)
+            events = engine._social_encounters(world.calendar.absolute_hour)
+            return tuple(event.description for event in events)
+
+        first = first_encounter(11)
+        second = first_encounter(29)
+        self.assertNotEqual(first, second)
+
+    def test_social_encounters_are_reproducible_with_same_seed(self):
+        def encounter_log(seed):
+            world, engine = create_founders_world(seed=seed)
+            return tuple(event.description for event in engine._social_encounters(
+                world.calendar.absolute_hour
+            ))
+
+        self.assertEqual(encounter_log(41), encounter_log(41))
+
     def test_tick_rejects_zero_hours(self):
         world, engine = create_founders_world()
         with self.assertRaises(ValueError):
