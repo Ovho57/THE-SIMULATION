@@ -193,6 +193,14 @@ class CitizenAgent:
             raise ValueError("Interaction topic cannot be empty.")
         self.social.record_interaction(other.citizen_id, quality, world_time)
         other.social.record_interaction(self.citizen_id, quality, world_time)
+        self.identity.record_event(LifeEvent(
+            f"Spoke with {other.name} about {topic}", ("community", "friendship", "conversation"),
+            world_time, quality, 0.55,
+        ))
+        other.identity.record_event(LifeEvent(
+            f"Spoke with {self.name} about {topic}", ("community", "friendship", "conversation"),
+            world_time, quality, 0.55,
+        ))
         self.remember(
             f"Interacted with {other.name} about {topic}",
             ("social", "interaction"),
