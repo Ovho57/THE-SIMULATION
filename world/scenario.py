@@ -1,4 +1,6 @@
 """Initial hand-authored setting and founding population."""
+import random
+
 from ai.agent import CitizenAgent
 from ai.models import Personality
 from ai.identity import CitizenBiography, IdentityProfile
@@ -149,6 +151,20 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
         "The First Dawn", WorldMap(width, height, tiles),
         WorldCalendar(year=1, day=1, hour=6, season="spring"),
     )
+    # Natural deposits are finite. A seed changes their exact abundance while
+    # keeping a run reproducible for debugging and experiments.
+    resource_rng = random.Random(seed)
+    for (x, y), tile in tiles.items():
+        deposits = {}
+        if tile.terrain == Terrain.FOREST:
+            deposits[Resource.FOOD] = round(resource_rng.uniform(0.7, 1.8), 3)
+            deposits[Resource.TIMBER] = round(resource_rng.uniform(1.0, 2.4), 3)
+        elif tile.terrain == Terrain.HILLS:
+            deposits[Resource.FOOD] = round(resource_rng.uniform(0.25, 0.75), 3)
+        elif tile.terrain == Terrain.MARSH:
+            deposits[Resource.FOOD] = round(resource_rng.uniform(0.4, 1.0), 3)
+        if deposits:
+            world.map.resources[(x, y)] = deposits
     camp = Settlement(
         "first_camp", "First Camp", "village", 15, 11, 2,
         {Resource.FOOD: 14, Resource.TIMBER: 3, Resource.HERBS: 2},
