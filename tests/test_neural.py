@@ -69,6 +69,35 @@ class NeuralModelTests(unittest.TestCase):
         self.assertLess(model.pretraining_info["held_out_mse_after"], 0.002)
         self.assertGreater(model.pretraining_info["optimizer_updates"], 200000)
 
+    def test_pretrained_checkpoint_starts_with_no_personal_learning_evidence(self):
+        checkpoint = Path(__file__).parents[1] / "ai" / "neural_checkpoint.json"
+        model = NeuralActionModel.from_checkpoint(checkpoint)
+        self.assertEqual(model.training_examples, 3000)
+        self.assertEqual(model.online_training_examples, 0)
+        model.train(tuple(0.3 for _ in range(INPUT_COUNT)), 0.8)
+        self.assertEqual(model.online_training_examples, 1)
+
+    def test_neural_influence_grows_with_personal_learning(self):
+        from ai.decision import choose_action
+
+        checkpoint = Path(__file__).parents[1] / "ai" / "neural_checkpoint.json"
+        model = NeuralActionModel.from_checkpoint(checkpoint)
+        actions = [
+            ActionOption("Rest", need_relief={NeedType.REST: 60}),
+            ActionOption("Work", need_relief={NeedType.PURPOSE: 30}),
+        ]
+        decision = choose_action(actions, NeedState(), Personality(),
+                                 neural_model=model)
+        self.assertTrue(any("confidence 0.25" in reason
+                            for reason in decision.reasoning))
+        features = action_features(actions[0], NeedState(), Personality())
+        for _ in range(20):
+            model.train(features, 0.9)
+        decision = choose_action(actions, NeedState(), Personality(),
+                                 neural_model=model)
+        self.assertTrue(any("confidence 1.00" in reason
+                            for reason in decision.reasoning))
+
     def test_citizens_get_independent_copies_of_pretrained_weights(self):
         first = CitizenAgent("citizen-one", "One", 25)
         second = CitizenAgent("citizen-two", "Two", 25)
