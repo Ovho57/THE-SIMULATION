@@ -17,6 +17,7 @@ from ai.neural import NeuralActionModel, action_features
 from ai.learning import ExperienceReplay
 from ai.identity import IdentityProfile, LifeEvent
 from ai.language_culture import PersonalLexicon
+from ai.reasoning import ActionForecaster
 
 
 @dataclass
@@ -32,6 +33,8 @@ class CitizenAgent:
     memory: MemoryStore=field(default_factory=MemoryStore)
     memory_consolidator: MemoryConsolidator=field(default_factory=MemoryConsolidator)
     action_experience: dict[str,tuple[int,float]]=field(default_factory=dict)
+    forecaster: ActionForecaster=field(default_factory=ActionForecaster)
+    _last_action_forecasts: dict[str, dict[str, float]]=field(default_factory=dict, init=False, repr=False)
     last_decision: Decision|None=None
     discovery: DiscoveryMind=field(default_factory=DiscoveryMind)
     social: SocialMind=field(default_factory=SocialMind)
@@ -146,11 +149,16 @@ class CitizenAgent:
                 ))
         memories=tuple(memories)
         learned=reliable_action_estimates(self.action_experience)
+        self._last_action_forecasts = {
+            action.name: self.forecaster.forecast(action, self.needs, self.personality, self.emotions)
+            for action in available_actions
+        }
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned,
                                          self.development.skills,
                                          self.planning.ready_action_names(),
-                                         self.neural_model,self.identity)
+                                         self.neural_model,self.identity,
+                                         self._last_action_forecasts)
         selected = self.last_decision.action
         previous = learned.get(selected.name, 0.0)
         self._last_decision_features = action_features(
@@ -162,6 +170,9 @@ class CitizenAgent:
                        emotional_weight: float=0.0,tags: tuple[str,...]=()):
         """Store consequences and update a bounded running estimate for this action."""
         if self.last_decision is not None and self.last_decision.action.name == action_name:
+            forecast = self._last_action_forecasts.get(action_name)
+            if self.learning_enabled and forecast is not None:
+                self.forecaster.learn(action_name, forecast['predicted_outcome'], emotional_weight)
             if self.learning_enabled and self._last_decision_features is not None:
                 target = max(0.0, min(1.0, (emotional_weight + 1.0) / 2.0))
                 self.experience_replay.learn(self.neural_model, self._last_decision_features, target)
@@ -332,6 +343,7 @@ class CitizenAgent:
                 "beliefs":{k:round(v.confidence,3) for k,v in self.beliefs.items()},
                 "learned_actions":{k:{"attempts":v[0],"average_outcome":round(v[1],3)}
                                    for k,v in self.action_experience.items()},
+                "reasoning": self.forecaster.status(),
                 "memory_count":len(self.memory),
                 "memory_themes":self.memory_consolidator.status(),
                 "discovery":self.discovery.status(),
