@@ -1,7 +1,9 @@
 # Session 34 — Prior-art audit: reciprocal interaction, joint agency, and causal attribution
 
-**Date:** 14 December 2026  
+**Date:** Original session date not recorded  
 **Project:** THE SIMULATION  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Literature review and proposal audit only. No code or architecture changes.
 
 ## Research question
