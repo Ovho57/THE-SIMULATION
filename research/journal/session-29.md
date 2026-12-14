@@ -115,12 +115,28 @@ Do not begin implementation until:
 
 Stop or redesign if the controls cannot isolate action contingency from extra information, or regulation from extra computational capacity.
 
-## 10. Sources informing the draft
+## 10. Prior-art warning added after the initial draft
+
+Targeted searches found additional neighboring work that overlaps with the proposed measures:
+
+- Predictive-processing models have already simulated self/other distinction and agency attribution.
+- Causal-inference accounts of agency already argue that simple contingency detection is insufficient and require self/world models and causal reasoning.
+- Formal causal models of agents already define agency in terms of how policies would change under different action-to-world causal relationships.
+- A 2026 author-hosted paper proposes quantitative signatures for synthetic self-model maintenance; its claims require independent scrutiny, but its existence means the project cannot claim that this measurement area is untouched.
+- A 2026 arXiv preprint reports controlled computational work on the development of agency in minimal neural systems; it is preliminary and not treated as established evidence.
+
+Therefore, the measures and component manipulations below are established or overlapping research territory. The factorial interaction remains a candidate question only. It is not a novelty claim. Sessions 30 and 31 record the prior-art audit. A systematic search and direct comparison with existing models are mandatory before this proposal can be considered original.
+
+## 11. Sources informing the draft
 
 - Schilling, A. & Krauss, P. (2026). "Can artificial systems become conscious?—Recursive embodied closure as an integrative framework." *Frontiers in Psychology*, 17, 1950309. https://doi.org/10.3389/fpsyg.2026.1950309
 - Seth, A. K. & Bayne, T. (2022). "Theories of consciousness." *Nature Reviews Neuroscience*, 23, 439–452. https://doi.org/10.1038/s41583-022-00587-4
-- Wiktor (2021). "Bayesian theories of consciousness: a review in search for a minimal unifying model." *Neuroscience of Consciousness*. https://doi.org/10.1093/nc/niab038
+- Wiktor (2021). "Bayesian theories of consciousness: a review in search for a minimal unifying model." *Neuroscience of Consciousness*. https://doi.org/10.1093/nc/niab038- "A Predictive Processing Model of Perception and Action for Self-Other Distinction" (2018). https://pmc.ncbi.nlm.nih.gov/articles/PMC6287016/
+- Zaadnoordijk, Besold & Hunnius (2019). "A match does not make a sense: on the sufficiency of the comparator model for explaining the sense of agency." https://doi.org/10.1093/nc/niz006
+- Kenton et al. (2023). "Discovering agents." *Artificial Intelligence*, 322, 103963. https://doi.org/10.1016/j.artint.2023.103963
+- Morrison (2026). "The Self-Model Test: A Measurement Protocol for Synthetic Self-Models." Author-hosted research paper; independent validation should be checked. https://blakemorrison.com.au/papers/the-self-model-test/
+- Ye (2026). "From Prediction to Self: Developmental Conditions for Agency in Minimal Neural Systems." arXiv preprint. https://arxiv.org/abs/2606.05605
 
 ## Current conclusion
 
-A plausible first experiment is now specified at the level of a research question, candidate hypothesis, factorial conditions, measurements, controls, alternative explanations, and failure criteria. It tests a functional claim only. The proposal still needs a deeper prior-art search, operational details, and researcher review before it can be treated as ready for implementation.
+A preliminary experiment is specified, but targeted prior-art searches show that most of its ingredients and measures overlap with existing work. Its originality is unestablished. The next task is systematic comparison with existing predictive-agency, homeostatic-RL, and synthetic-self-model approaches. It remains unreviewed, unimplemented, and strictly functional; it cannot establish subjective experience.
