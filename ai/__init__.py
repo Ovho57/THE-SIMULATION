@@ -17,10 +17,10 @@ from ai.language_culture import LanguageCommunity, LearnedWord, PersonalLexicon,
 from ai.text_bubbles import TextBubble, TextBubbleManager
 from ai.communication import CommunicationSystem
 from ai.self_model import Metacognition, Reflection, SelfModel
-from ai.models import ActionOption, Belief, Decision, EmotionState, Goal, MemoryEntry, NeedState, NeedType, Personality, PerceivedEvent
+from ai.models import ActionOption, Belief, BeliefEvidence, Decision, EmotionState, Goal, MemoryEntry, NeedState, NeedType, Personality, PerceivedEvent
 
 __all__ = [
-    "ActionOption", "AttentionFocus", "AttentionSystem", "AnomalyObservation", "CitizenBiography", "IdentityProfile", "LifeEvent", "Belief", "CitizenAgent",
+    "ActionOption", "AttentionFocus", "AttentionSystem", "AnomalyObservation", "CitizenBiography", "IdentityProfile", "LifeEvent", "Belief", "BeliefEvidence", "CitizenAgent",
     "CommunicationSystem", "Decision", "DialogueManager", "DevelopmentExperience",
     "DevelopmentMind", "DevelopmentRecord", "DiscoveryHypothesis", "DiscoveryMind",
     "EmotionState", "ExperienceHistory", "ExperienceRecord", "Goal", "GoalStatus", "Intent", "KnowledgeStore",
