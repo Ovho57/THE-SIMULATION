@@ -100,6 +100,12 @@ class CitizenWorldModel:
             if count > 0
         }
 
+    def effect_confidence(self, occupation: str, action: str, resource: str) -> float:
+        count, _ = self.effect_stats.get(
+            self._effect_key(occupation, action), {}
+        ).get(resource, (0, 0.0))
+        return count / (count + 5.0) if count else 0.0
+
     def status(self) -> dict:
         return {
             "observations": self.observations,
