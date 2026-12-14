@@ -32,6 +32,34 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertIsNotNone(target)
         self.assertTrue(is_near_water(world.map, *target))
 
+    def test_natural_deposits_are_finite_and_seeded(self):
+        first, _ = create_origin_world(seed=21)
+        repeat, _ = create_origin_world(seed=21)
+        other, _ = create_origin_world(seed=22)
+        self.assertEqual(first.map.resources, repeat.map.resources)
+        self.assertNotEqual(first.map.resources, other.map.resources)
+        self.assertTrue(any(
+            amount > 0 for deposits in first.map.resources.values()
+            for amount in deposits.values()
+        ))
+
+    def test_gatherer_collects_finite_timber_into_inventory(self):
+        world, engine = create_origin_world(seed=4)
+        citizen = world.citizens["c02"]
+        target = next(
+            position for position, deposits in world.map.resources.items()
+            if deposits.get(__import__("world.models", fromlist=["Resource"]).Resource.TIMBER, 0) > 0
+        )
+        citizen.x, citizen.y = target
+        before_deposit = world.map.resource_stock(*target, __import__("world.models", fromlist=["Resource"]).Resource.TIMBER)
+        from world.life import _perform_occupation_work
+        _perform_occupation_work(world, citizen, world.settlements[citizen.settlement_id],
+                                 world.calendar.absolute_hour)
+        timber = __import__("world.models", fromlist=["Resource"]).Resource.TIMBER
+        self.assertGreater(citizen.inventory.get(timber, 0), 0)
+        self.assertLess(world.map.resource_stock(*target, timber), before_deposit)
+        self.assertEqual(world.settlements[citizen.settlement_id].stock(timber), 3)
+
     def test_citizen_drinks_when_thirsty_and_at_water(self):
         world, engine = create_origin_world(seed=4)
         citizen = world.citizens["c01"]
