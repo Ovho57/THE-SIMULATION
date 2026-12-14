@@ -1,7 +1,7 @@
 """A citizen's private cognitive state and decision cycle."""
 from dataclasses import dataclass, field
 from pathlib import Path
-from ai.decision import choose_action
+from ai.decision import choose_action, reliable_action_estimates
 from ai.discovery import DiscoveryMind
 from ai.development import DevelopmentExperience, DevelopmentMind
 from ai.memory import MemoryStore
@@ -145,7 +145,7 @@ class CitizenAgent:
                     theme.last_world_time, "consolidated_theme"
                 ))
         memories=tuple(memories)
-        learned={name:average for name,(count,average) in self.action_experience.items() if count}
+        learned=reliable_action_estimates(self.action_experience)
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned,
                                          self.development.skills,
