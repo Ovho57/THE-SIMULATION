@@ -44,6 +44,7 @@ def snapshot():
             deposits = world.map.resources.get((x, y), {})
             tiles.append({"x": x, "y": y, "terrain": tile.terrain.value,
                           "road": tile.road, "settlement": tile.settlement_id,
+                          "elevation": world.map.elevations.get((x, y), 0.0),
                           "resources": {resource.value: round(amount, 2)
                                        for resource, amount in deposits.items() if amount > 0}})
     settlements = []
@@ -88,6 +89,10 @@ def snapshot():
                                        if citizen.agent.last_decision else []),
             },
         })
+    wildlife = [{ "id": animal.creature_id, "species": animal.species,
+                  "x": animal.x, "y": animal.y, "hunger": round(animal.hunger),
+                  "thirst": round(animal.thirst), "energy": round(animal.energy),
+                  "herd": animal.herd_id } for animal in world.wildlife]
     first_index = max(0, len(engine.events) - 35)
     events = [
         {"hour": event.world_hour % 24,
@@ -99,7 +104,7 @@ def snapshot():
     return {
         "world": world.name, "width": world.map.width,
         "height": world.map.height, "tiles": tiles,
-        "settlements": settlements, "citizens": citizens,
+        "settlements": settlements, "citizens": citizens, "wildlife": wildlife,
         "year": calendar.year, "day": calendar.day, "hour": calendar.hour,
         "season": calendar.season, "weather": weather,
         "weather_mode": "god" if weather_override else "natural",
