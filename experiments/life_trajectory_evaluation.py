@@ -76,6 +76,12 @@ def _seed_identity(kind: str) -> IdentityProfile:
         identity.record_event(LifeEvent(description, tags, index, valence, 0.9))
     if counter is not None:
         identity.record_event(LifeEvent(counter[0], counter[1], 8, counter[2], 0.3))
+    # Match accumulated identity summaries across conditions. This isolates
+    # the additional effect of retrievable episodes rather than allowing the
+    # same formative events to influence both preferences and episodic recall.
+    identity.preferences.clear()
+    identity.values.clear()
+    identity.interests.clear()
     return identity
 
 
@@ -168,13 +174,14 @@ def run_evaluation(days: int = 24) -> dict:
             "episodic_ablation_paths_identical": len(ablated_paths) == 1,
         },
         "control_definition": (
-            "The ablation preserves accumulated identity preferences, values "
-            "and interests, but removes retrievable episodic records. Each "
-            "branch updates its own preference summary after its chosen action."
+            "All conditions begin with identical neutral preference, value "
+            "and interest summaries. The ablation removes retrievable episodic "
+            "records; both branches then update preferences from their own "
+            "trial outcomes."
         ),
         "interpretation": (
             "A difference between paired branches estimates the contribution "
-            "of episodic recall over and above the preserved identity summary "
+            "of episodic recall when initial identity summaries are matched "
             "in this simplified decision model. It does not establish realistic "
             "social development, general intelligence, or subjective experience."
         ),
