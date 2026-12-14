@@ -1,4 +1,4 @@
-"""Pathfinding and autonomous occupation-driven settlement travel."""
+"""Pathfinding, local gathering trips, and autonomous settlement travel."""
 from collections import deque
 
 from world.models import Resource, Terrain
@@ -28,6 +28,83 @@ def shortest_path(world_map, start: tuple[int, int], goal: tuple[int, int]):
                 previous[position] = current
                 queue.append(position)
     return None
+
+
+def _local_work_terrain(world, citizen):
+    occupation = citizen.occupation.lower()
+    if occupation == "forager":
+        return {Terrain.FOREST, Terrain.HILLS, Terrain.MARSH}
+    if occupation == "gatherer":
+        return {Terrain.FOREST}
+    return GATHERING_TERRAINS
+
+
+def _local_target(world, citizen):
+    """Choose a nearby work tile by reachable path length, avoiding occupied targets."""
+    home = world.settlements[citizen.settlement_id]
+    hour = world.calendar.hour
+    needs = citizen.agent.needs
+    return_home = (
+        hour < 7 or hour >= 16
+        or needs.satisfaction(__import__("ai.models", fromlist=["NeedType"]).NeedType.FOOD) < 28
+        or needs.satisfaction(__import__("ai.models", fromlist=["NeedType"]).NeedType.REST) < 25
+    )
+    if return_home:
+        return (home.x, home.y)
+
+    terrain_choices = _local_work_terrain(world, citizen)
+    occupied = {
+        (other.x, other.y) for other in world.citizens.values()
+        if other.citizen_id != citizen.citizen_id
+    }
+    candidates = []
+    for (x, y), tile in world.map.tiles.items():
+        if tile.passable and tile.terrain in terrain_choices:
+            route = shortest_path(world.map, (citizen.x, citizen.y), (x, y))
+            if route:
+                candidates.append((len(route), (x, y) in occupied, x, y))
+    if not candidates:
+        return (home.x, home.y)
+    _, _, x, y = min(candidates)
+    return (x, y)
+
+
+def _advance_local_movement(world, citizen, world_hour):
+    """Move primitive-era citizens between camp and useful gathering terrain."""
+    from world.engine import WorldEvent
+
+    target = _local_target(world, citizen)
+    current = (citizen.x, citizen.y)
+    if citizen.activity_target != target:
+        citizen.activity_target = target
+        citizen.travel_route.clear()
+        route = shortest_path(world.map, current, target)
+        citizen.travel_route = route[1:] if route and len(route) > 1 else []
+        if citizen.travel_route:
+            citizen.agent.remember(
+                f"Set out from ({citizen.x}, {citizen.y}) toward useful ground at {target}.",
+                ("travel", "foraging_trip", citizen.occupation), 0.05,
+                world_hour, "departure",
+            )
+    if not citizen.travel_route:
+        return []
+    next_x, next_y = citizen.travel_route.pop(0)
+    if not world.map.tile_at(next_x, next_y).passable:
+        citizen.travel_route.clear()
+        citizen.activity_target = None
+        return []
+    citizen.x, citizen.y = next_x, next_y
+    if not citizen.travel_route:
+        citizen.agent.remember(
+            f"Reached useful ground at ({citizen.x}, {citizen.y}).",
+            ("travel", "gathering_ground", citizen.occupation), 0.08,
+            world_hour, "arrival",
+        )
+    return [WorldEvent(
+        world_hour, "citizen_movement",
+        f"{citizen.agent.name} walked to ({citizen.x}, {citizen.y}).",
+        citizen.settlement_id,
+    )]
 
 
 def _suitability(world, citizen, settlement):
@@ -89,14 +166,20 @@ def _best_destination(world, citizen):
     )
     if not ranked or ranked[0].settlement_id == current.settlement_id:
         return None
-    if _suitability(world, citizen, ranked[0]) <= _suitability(world, citizen, current)+ 0.1:
+    if _suitability(world, citizen, ranked[0]) <= _suitability(world, citizen, current) + 0.1:
         return None
     return ranked[0]
 
 
 def advance_autonomous_travel(world, world_hour: int):
-    """Move each travelling citizen one tile and dispatch suitable workers."""
+    """Move primitive citizens locally; preserve inter-settlement travel elsewhere."""
     from world.engine import WorldEvent
+
+    if len(world.settlements) == 1 and world.name == "The First Dawn":
+        events = []
+        for citizen in sorted(world.citizens.values(), key=lambda item: item.citizen_id):
+            events.extend(_advance_local_movement(world, citizen, world_hour))
+        return events
 
     events = []
     for citizen in sorted(world.citizens.values(), key=lambda item: item.citizen_id):
