@@ -23,6 +23,12 @@ class FirstDawnHistoryIntegrationTests(unittest.TestCase):
         for item in report["conditions"]:
             self.assertEqual(item["formative_episode_retained"], item["condition"] != "control")
 
+    def test_social_history_can_change_a_real_lifecycle_decision(self):
+        report = evaluate(seed=17)
+        self.assertTrue(report["episode_recall_changed_action"])
+        actions = {item["condition"]: item["ena_action"] for item in report["conditions"]}
+        self.assertNotEqual(actions["supportive"], actions["adverse"])
+
     def test_reproducible_for_fixed_seed(self):
         self.assertEqual(evaluate(seed=17), evaluate(seed=17))
 
