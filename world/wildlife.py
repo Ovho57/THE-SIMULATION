@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import random
 
-from world.models import MedievalWorld, Terrain
+from world.models import MedievalWorld, Resource, Terrain
 
 
 @dataclass
@@ -48,7 +48,12 @@ def advance_wildlife(world: MedievalWorld, world_hour: int,
 
         here = world.map.tile_at(animal.x, animal.y)
         if here.terrain in {Terrain.FOREST, Terrain.HILLS, Terrain.PLAINS}:
-            animal.hunger = min(100.0, animal.hunger + 0.45)
+            available_food = world.map.resource_stock(animal.x, animal.y, Resource.FOOD)
+            if available_food > 0:
+                world.map.change_resource(animal.x, animal.y, Resource.FOOD, -0.08)
+                animal.hunger = min(100.0, animal.hunger + 1.2)
+            elif animal.species == "rabbit":
+                animal.hunger = min(100.0, animal.hunger + 0.2)
             if animal.species == "rabbit":
                 animal.energy = min(100.0, animal.energy + 0.5)
 
@@ -60,7 +65,7 @@ def advance_wildlife(world: MedievalWorld, world_hour: int,
         for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0),
                        (1, -1), (1, 1), (-1, 1), (-1, -1)):
             nx, ny = animal.x + dx, animal.y + dy
-            if world.map.in_bounds(nx, ny) and world.map.tile_at(nx, ny).passable:
+            if world.map.in_bounds(nx, ny) and world.map.tile_at(nx, ny).passable and world.map.tile_at(nx, ny).terrain not in {Terrain.RIVER, Terrain.LAKE}:
                 candidates.append((nx, ny))
 
         def score(position):
@@ -74,7 +79,7 @@ def advance_wildlife(world: MedievalWorld, world_hour: int,
             water = 2.5 if _near_water(world, x, y) else 0.0
             food = 0.0
             deposits = world.map.resources.get((x, y), {})
-            if deposits.get(__import__("world.models", fromlist=["Resource"]).Resource.FOOD, 0) > 0:
+            if deposits.get(Resource.FOOD, 0) > 0:
                 food = 2.0
             distance_penalty = 0.15 if position != (animal.x, animal.y) else 0.0
             return habitat + (water if animal.thirst < 65 else 0.0) + (food if animal.hunger < 75 else 0.0) - distance_penalty
