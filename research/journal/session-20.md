@@ -1,7 +1,9 @@
 # THE SIMULATION — Research Session 20
 ## A useful working hypothesis: consciousness may depend on closed-loop self-regulation
 
-**Date:** 14 December 2026  
+**Date:** Original session date not recorded  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Provisional research direction; not a discovery or proof
 
 ## 1. Why this session matters
