@@ -25,3 +25,6 @@ button:active,button.active{background:#536d42;border-color:#f0d58a}
 .god-mode-btn{background:linear-gradient(135deg,#78613a,#4c5837);border-color:#e7c66f;color:#fff0bd;font-size:10px;letter-spacing:.6px;white-space:nowrap;box-shadow:0 0 0 1px #e7c66f33,0 3px 12px #0008}
 .god-mode-btn:active{background:#947443;border-color:#fff0bd}
 @media(max-width:650px){.god-mode-btn{font-size:8px;padding:8px 6px;min-width:auto!important;letter-spacing:0}}
+
+/* Weather is rendered on its own transparent layer so rain stays animated without redrawing terrain. */
+#world{position:absolute;left:0;top:0;transform-origin:top left}#weather-overlay{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
