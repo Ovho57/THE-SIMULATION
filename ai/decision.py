@@ -118,9 +118,19 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
             features = action_features(action, needs, personality, skills, previous)
             learned_quality = neural_model.predict(features)
             if neural_model.training_examples:
-                neural_adjustment = (learned_quality - 0.5) * 12.0
+                # Synthetic pretraining is a useful prior, but each citizen's
+                # own evidence should gradually become more influential.
+                personal_examples = getattr(neural_model, "online_training_examples", 0)
+                if getattr(neural_model, "pretraining_info", None):
+                    confidence = 0.25 + 0.75 * min(1.0, personal_examples / 20.0)
+                else:
+                    confidence = min(1.0, personal_examples / 12.0)
+                neural_adjustment = (learned_quality - 0.5) * 12.0 * confidence
                 score += neural_adjustment
-                reasons = reasons + (f"neural model estimated outcome quality at {learned_quality:.2f}",)
+                reasons = reasons + (
+                    f"neural outcome estimate {learned_quality:.2f} "
+                    f"(citizen learning confidence {confidence:.2f})",
+                )
         ranked.append((score,index,action,reasons))
     ranked.sort(key=lambda item:(item[0],-item[1]),reverse=True)
     best=ranked[0]
