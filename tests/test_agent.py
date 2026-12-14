@@ -85,6 +85,12 @@ class CitizenAgentTests(unittest.TestCase):
         self.assertEqual(record[0], 1)
         self.assertAlmostEqual(record[1], 0.8 - predicted)
 
+    def test_status_exposes_personal_world_model_learning_metrics(self):
+        agent = CitizenAgent("C003", "Ena", 20)
+        status = agent.status()
+        self.assertIn("world_model", status)
+        self.assertEqual(status["world_model"]["observations"], 0)
+
     def test_forecaster_updates_future_predictions_from_observed_outcomes(self):
         from ai.reasoning import ActionForecaster
         forecaster = ActionForecaster()
