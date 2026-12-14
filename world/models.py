@@ -182,6 +182,7 @@ class WorldCitizen:
     y: int | None = None
     destination_settlement_id: str | None = None
     travel_route: list[tuple[int, int]] = field(default_factory=list)
+    gender: str = "unspecified"
 
     @property
     def citizen_id(self) -> str:
@@ -190,6 +191,8 @@ class WorldCitizen:
     def __post_init__(self):
         if not self.settlement_id.strip() or not self.occupation.strip():
             raise ValueError("Citizen settlement and occupation are required.")
+        if self.gender not in {"male", "female", "unspecified"}:
+            raise ValueError("Gender must be male, female or unspecified.")
 
 
 @dataclass
