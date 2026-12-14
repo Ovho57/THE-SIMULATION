@@ -162,6 +162,18 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertEqual(camp.farm_plots, [])
         self.assertEqual(camp.stock(Resource.FOOD), 14)
 
+    def test_crop_growth_continues_across_year_boundary(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.farm_plots.append({
+            "planted_day": 360, "planted_absolute_day": 360,
+            "last_growth_absolute_day": 360, "growth": 2,
+        })
+        world.calendar.year = 2
+        world.calendar.day = 1
+        run_primitive_development(world, world.calendar.absolute_hour, random.Random(4))
+        self.assertEqual(camp.farm_plots[0]["growth"], 3)
+
     def test_partial_crop_harvest_cannot_duplicate_food(self):
         world, engine = create_origin_world(seed=4)
         camp = world.settlements["first_camp"]
