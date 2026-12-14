@@ -1,5 +1,6 @@
 """Artificial intelligence systems for THE SIMULATION."""
 from ai.agent import CitizenAgent
+from ai.experience import ExperienceHistory, ExperienceRecord
 from ai.attention import AttentionFocus, AttentionSystem
 from ai.identity import CitizenBiography, IdentityProfile, LifeEvent
 from ai.consolidation import MemoryConsolidator, MemoryTheme
@@ -22,7 +23,7 @@ __all__ = [
     "ActionOption", "AttentionFocus", "AttentionSystem", "AnomalyObservation", "CitizenBiography", "IdentityProfile", "LifeEvent", "Belief", "CitizenAgent",
     "CommunicationSystem", "Decision", "DialogueManager", "DevelopmentExperience",
     "DevelopmentMind", "DevelopmentRecord", "DiscoveryHypothesis", "DiscoveryMind",
-    "EmotionState", "Goal", "GoalStatus", "Intent", "KnowledgeStore",
+    "EmotionState", "ExperienceHistory", "ExperienceRecord", "Goal", "GoalStatus", "Intent", "KnowledgeStore",
     "LanguageCommunity", "LanguageEngine", "LanguageStyle", "LearnedWord",
     "LifeStage", "LongTermGoal", "MeaningFrame", "MemoryConsolidator",
     "MemoryEntry", "MemoryTheme", "Metacognition", "NeedState", "NeedType",
