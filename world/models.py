@@ -123,6 +123,9 @@ class Settlement:
     fields: int = 0
     workshops: int = 0
     market_days: tuple[int, ...] = (2, 5)
+    storage_capacity: float | None = None
+    buildings: dict[str, int] = field(default_factory=dict)
+    farm_plots: list[dict] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.settlement_id.strip() or not self.name.strip():
@@ -131,6 +134,8 @@ class Settlement:
             raise ValueError("Unknown settlement kind.")
         if min(self.x, self.y, self.population, self.fields, self.workshops) < 0:
             raise ValueError("Settlement counts and coordinates cannot be negative.")
+        if self.storage_capacity is not None and self.storage_capacity < 0:
+            raise ValueError("Storage capacity cannot be negative.")
         for resource, amount in self.stores.items():
             if not isinstance(resource, Resource) or amount < 0:
                 raise ValueError("Stores require valid resources and non-negative amounts.")
@@ -140,6 +145,10 @@ class Settlement:
 
     def change_stock(self, resource: Resource, amount: float) -> float:
         updated = max(0.0, self.stock(resource) + amount)
+        if amount > 0 and self.storage_capacity is not None:
+            used = sum(self.stores.values())
+            room = max(0.0, self.storage_capacity - used)
+            updated = self.stock(resource) + min(amount, room)
         self.stores[resource] = round(updated, 3)
         return self.stores[resource]
 
@@ -208,6 +217,7 @@ class WorldCitizen:
     activity_target: tuple[int, int] | None = None
     gender: str = "unspecified"
     inventory: dict[Resource, float] = field(default_factory=dict)
+    tools: dict[str, int] = field(default_factory=dict)
 
     @property
     def citizen_id(self) -> str:
