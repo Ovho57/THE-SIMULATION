@@ -2,6 +2,8 @@
 
 **Project:** THE SIMULATION  
 **Research question:** Is a self necessary for subjective experience?  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Literature investigation and provisional analysis  
 **Implementation:** No consciousness-related code written.
 
