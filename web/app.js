@@ -102,8 +102,11 @@ async function tick(){
   if(tickInProgress)return;
   tickInProgress=true;
   const status=document.getElementById('runstate');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  status.textContent='TICKING…';
   try{
-    const response=await fetch('/api/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:speed})});
+    const response=await fetch('/api/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:speed}),signal:controller.signal});
     if(!response.ok){let detail='HTTP '+response.status;try{const body=await response.json();detail=body.error||detail}catch(_){}throw new Error(detail)}
     const next=await response.json();
     const now=performance.now(),previous=new Map((state?.citizens||[]).map(c=>[c.id,currentVisualPosition(c.id,c)]));
@@ -114,8 +117,8 @@ async function tick(){
     status.textContent=running?'RUNNING':'PAUSED';
   }catch(error){
     running=false;document.getElementById('play').textContent='▶';
-    status.textContent='ERROR: '+String(error.message||error).slice(0,48);
-  }finally{tickInProgress=false;if(running){clearTimeout(simulationTimer);simulationTimer=setTimeout(()=>tick(),1000)}}
+    status.textContent=error.name==='AbortError'?'ERROR: tick timed out (20s)':'ERROR: '+String(error.message||error).slice(0,48);
+  }finally{clearTimeout(timeout);tickInProgress=false;if(running){clearTimeout(simulationTimer);simulationTimer=setTimeout(()=>tick(),1000)}}
 }
 document.getElementById('weather-controls').addEventListener('click',async event=>{const button=event.target.closest('[data-weather]');if(!button)return;button.disabled=true;try{const response=await fetch('/api/god/weather',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weather:button.dataset.weather})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Weather command failed');setWorldState(result);render();updatePanels()}catch(error){document.getElementById('runstate').textContent='GOD POWER ERROR';}finally{button.disabled=false}});
 document.getElementById('play').addEventListener('click',()=>{
