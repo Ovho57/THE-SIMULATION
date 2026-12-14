@@ -16,6 +16,19 @@ def _take(settlement, resource: Resource, amount: float) -> bool:
     return True
 
 
+def regenerate_natural_resources(world) -> None:
+    """Slowly renew wild food and fallen timber without exceeding local ecology limits."""
+    for position, capacities in world.map.resource_capacity.items():
+        for resource, maximum in capacities.items():
+            if resource == Resource.FOOD:
+                rate = 0.06 if world.map.tile_at(*position).terrain.value != "marsh" else 0.08
+            elif resource == Resource.TIMBER:
+                rate = 0.015
+            else:
+                continue
+            world.map.change_resource(*position, resource, min(rate, max(0.0, maximum - world.map.resource_stock(*position, resource))))
+
+
 def run_primitive_development(world, world_hour: int, rng) -> list:
     """Advance autonomous primitive technologies at the four-hour decision step."""
     if world.name != "The First Dawn":
