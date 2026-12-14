@@ -122,24 +122,25 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
 
 def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEngine]:
     """Create the first-human-era wilderness with two founding people."""
-    width, height = 15, 11
+    width, height = 30, 22
     tiles = {}
     for y in range(height):
         for x in range(width):
-            # A winding freshwater river, broad woodland and open gathering ground.
-            if (x in (0, 1, 13, 14)
-                    or (x in (3, 4) and y in (1, 2, 8, 9))
-                    or (x, y) in {(4, 4), (4, 5), (5, 4), (9, 4), (9, 5), (10, 5)}):
-                terrain = Terrain.FOREST
-            elif (x, y) in {(7, 0), (7, 1), (7, 2), (6, 3), (6, 4),
-                            (7, 5), (8, 6), (8, 7), (9, 8), (9, 9), (9, 10)}:
+            # Broad, varied wilderness with a gently winding river.
+            river_x = 13 + round(2.2 * __import__("math").sin(y / 3.8))
+            if abs(x - river_x) <= 1:
                 terrain = Terrain.RIVER
-            elif (x, y) in {(2, 4), (3, 4), (11, 2), (12, 2), (11, 3),
-                            (2, 8), (3, 8), (12, 8)}:
+            elif ((x - 5) ** 2 / 22 + (y - 5) ** 2 / 15 < 1
+                  or (x - 23) ** 2 / 30 + (y - 16) ** 2 / 20 < 1
+                  or (x - 3) ** 2 / 12 + (y - 17) ** 2 / 10 < 1):
+                terrain = Terrain.FOREST
+            elif ((x - 9) ** 2 + (y - 2) ** 2 < 8
+                  or (x - 24) ** 2 + (y - 5) ** 2 < 12
+                  or (x - 5) ** 2 + (y - 13) ** 2 < 9):
                 terrain = Terrain.HILLS
-            elif (x, y) in {(12, 0), (13, 0), (12, 1), (13, 1)}:
+            elif (x > 25 and y < 4) or (x < 3 and y < 3):
                 terrain = Terrain.MOUNTAIN
-            elif (x, y) in {(4, 6), (5, 6), (4, 7)}:
+            elif 10 <= x <= 12 and 13 <= y <= 15:
                 terrain = Terrain.MARSH
             else:
                 terrain = Terrain.PLAINS
@@ -149,7 +150,7 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
         WorldCalendar(year=1, day=1, hour=6, season="spring"),
     )
     camp = Settlement(
-        "first_camp", "First Camp", "village", 7, 5, 2,
+        "first_camp", "First Camp", "village", 15, 11, 2,
         {Resource.FOOD: 14, Resource.TIMBER: 3, Resource.HERBS: 2},
         market_days=(),
     )
@@ -182,8 +183,8 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
             agent, "first_camp", occupation, "first_household",
             gender=gender,
         ))
-    world.citizens["c01"].x, world.citizens["c01"].y = 6, 5
-    world.citizens["c02"].x, world.citizens["c02"].y = 8, 5
+    world.citizens["c01"].x, world.citizens["c01"].y = 14, 11
+    world.citizens["c02"].x, world.citizens["c02"].y = 16, 11
     world.chronicles = [
         "Two people awaken beside a river in a vast, untamed land.",
         "There are no kingdoms or towns here. Every shelter, tool and meal must be made or found.",
