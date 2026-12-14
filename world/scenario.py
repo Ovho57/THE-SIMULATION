@@ -112,7 +112,7 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
 
     founders = (
         ("c01", "Aren", 22, "forager", "male",
-         Personality(openness=.78, caution=.58, curiosity=.82, diligence=.62)),
+         Personality(openness=.78, caution=.58, diligence=.62)),
         ("c02", "Ena", 21, "gatherer", "female",
          Personality(empathy=.82, openness=.72, sociability=.65, patience=.7)),
     )
