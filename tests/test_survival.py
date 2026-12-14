@@ -4,12 +4,12 @@ import random
 from ai.models import NeedType
 from ai.needs import decay_needs
 from world.life import run_citizen_life_cycle
-from world.movement import _local_target
+from world.movement import _advance_local_movement, _local_target
 from world.life import _perform_occupation_work
 from world.models import Resource
 from world.scenario import create_origin_world
 from world.survival import find_nearest_water_bank, is_near_water
-from world.primitive import run_primitive_development
+from world.primitive import regenerate_natural_resources, run_primitive_development
 
 
 class WaterSurvivalTests(unittest.TestCase):
@@ -110,6 +110,35 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertEqual(camp.fields, 1)
         self.assertTrue(any(event.category == "agriculture" for event in events))
         self.assertGreater(camp.farm_plots[0]["growth"], 0)
+
+
+    def test_wild_food_and_timber_regrow_but_never_exceed_ecological_capacity(self):
+        world, engine = create_origin_world(seed=17)
+        position = next(
+            pos for pos, deposits in world.map.resources.items()
+            if deposits.get(Resource.FOOD, 0) > 0 and deposits.get(Resource.TIMBER, 0) > 0
+        )
+        food_cap = world.map.resource_capacity[position][Resource.FOOD]
+        timber_cap = world.map.resource_capacity[position][Resource.TIMBER]
+        world.map.change_resource(*position, Resource.FOOD, -0.5)
+        world.map.change_resource(*position, Resource.TIMBER, -0.5)
+        regenerate_natural_resources(world)
+        self.assertGreater(world.map.resource_stock(*position, Resource.FOOD), food_cap - 0.5)
+        self.assertGreater(world.map.resource_stock(*position, Resource.TIMBER), timber_cap - 0.5)
+        world.map.change_resource(*position, Resource.FOOD, 100)
+        self.assertLessEqual(world.map.resource_stock(*position, Resource.FOOD), food_cap)
+
+    def test_full_storage_does_not_destroy_citizen_inventory(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.FOOD, 11)
+        citizen = world.citizens["c01"]
+        citizen.x, citizen.y = camp.x, camp.y
+        citizen.inventory[Resource.TIMBER] = 2.0
+        events = _advance_local_movement(world, citizen, world.calendar.absolute_hour)
+        self.assertAlmostEqual(camp.stock(Resource.TIMBER), 3.5)
+        self.assertAlmostEqual(citizen.inventory[Resource.TIMBER], 1.5)
+        self.assertTrue(any(event.category == "resource_delivery" for event in events))
 
 
 if __name__ == "__main__":
