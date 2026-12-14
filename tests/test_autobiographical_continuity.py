@@ -10,7 +10,7 @@ class AutobiographicalContinuityTests(unittest.TestCase):
         identity = IdentityProfile()
         identity.record_event(LifeEvent(
             "A trusted companion helped during a storm",
-            ("friendship", "storm"), 10, 0.9, 0.9,
+            ("friendship", "storm"), 10, 0.9, 0.5,
         ))
         identity.record_event(LifeEvent(
             "A stranger mentioned a market",
