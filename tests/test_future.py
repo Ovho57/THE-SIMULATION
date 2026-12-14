@@ -68,6 +68,41 @@ class FuturePlannerTests(unittest.TestCase):
         self.assertEqual(status["context"]["social_partner"], "Ena")
         self.assertEqual(status["context"]["resource_stocks"]["food"], 4.0)
 
+    def test_future_weather_forecast_changes_later_work_estimate(self):
+        planner = FuturePlanner(horizon=1)
+        action = ActionOption("Work", need_relief={NeedType.PURPOSE: 20})
+        planner.evaluate(
+            [action], NeedState(), Personality(), ActionForecaster(),
+            context={"weather_forecast": [{
+                "most_likely_weather": "storm",
+                "expected_work_factor": 0.65,
+                "probabilities": {"storm": 1.0},
+            }]},
+        )
+        self.assertEqual(planner.last_context_summary["weather_forecast"][0]["most_likely_weather"], "storm")
+        self.assertLess(
+            planner._apply_context_action({"weather_work_factor": 0.65}, action)[1],
+            planner._apply_context_action({"weather_work_factor": 1.0}, action)[1],
+        )
+
+    def test_independent_companion_actions_can_consume_shared_stock(self):
+        planner = FuturePlanner(horizon=1)
+        actions = [
+            ActionOption("Eat", need_relief={NeedType.FOOD: 20}),
+            ActionOption("Rest", need_relief={NeedType.REST: 10}),
+        ]
+        scores = planner.evaluate(
+            actions, NeedState(), Personality(), ActionForecaster(),
+            context={
+                "resources": {"food": 0.2},
+                "action_requirements": {"Eat": {"food": 0.2}},
+                "action_effects": {"Eat": {"food": -0.2}},
+                "other_agent_resource_deltas": [{"food": -0.2}],
+            },
+        )
+        self.assertNotIn("Eat", scores)
+        self.assertIn("Rest", scores)
+
     def test_work_forecast_accounts_for_bad_weather(self):
         planner = FuturePlanner()
         action = ActionOption("Work", need_relief={NeedType.PURPOSE: 20})
