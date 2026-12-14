@@ -11,6 +11,8 @@ class BrowserWorldSnapshotTests(unittest.TestCase):
         self.assertEqual(len(state["settlements"]), 1)
         self.assertEqual(len(state["citizens"]), 2)
         self.assertEqual(state["season"], "spring")
+        self.assertIn(state["weather"], {"fair", "cloudy", "rain", "storm", "snow", "drought"})
+        self.assertIsInstance(state["temperature_c"], float)
         self.assertEqual(state["world"], "The First Dawn")
         self.assertEqual(state["settlements"][0]["name"], "First Camp")
 
@@ -24,7 +26,7 @@ class BrowserWorldSnapshotTests(unittest.TestCase):
         citizen = snapshot()["citizens"][0]
         self.assertIn("name", citizen)
         self.assertIn("occupation", citizen)
-        for need in ("food", "social", "rest"):
+        for need in ("food", "thirst", "social", "rest"):
             self.assertGreaterEqual(citizen[need], 0)
             self.assertLessEqual(citizen[need], 100)
 
