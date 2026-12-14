@@ -45,6 +45,7 @@ class WorldEngine:
             for citizen in self.world.citizens.values():
                 decay_needs(citizen.agent.needs, 1.0)
             if day_started:
+                new_events.extend(self._update_weather(absolute_hour))
                 new_events.extend(self._daily_settlement_cycle(absolute_hour))
                 for citizen in self.world.citizens.values():
                     citizen.agent.consolidate_memories()
@@ -61,6 +62,34 @@ class WorldEngine:
         self.events.extend(new_events)
         self.world.chronicles.extend(event.description for event in new_events)
         return tuple(new_events)
+
+    def _update_weather(self, world_hour: int) -> list[WorldEvent]:
+        """Change weather occasionally, with season-aware probabilities and seeded randomness."""
+        if self.random.random() < 0.42:
+            return []
+        season = self.world.calendar.season
+        choices = {
+            "spring": [("fair", 4), ("cloudy", 3), ("rain", 3), ("storm", 1)],
+            "summer": [("fair", 5), ("cloudy", 2), ("rain", 1), ("storm", 1), ("drought", 1)],
+            "autumn": [("fair", 3), ("cloudy", 3), ("rain", 3), ("storm", 1)],
+            "winter": [("fair", 3), ("cloudy", 3), ("rain", 1), ("snow", 3), ("storm", 1)],
+        }
+        options = choices.get(season, choices["spring"])
+        roll = self.random.uniform(0, sum(weight for _, weight in options))
+        selected = options[-1][0]
+        for weather, weight in options:
+            roll -= weight
+            if roll <= 0:
+                selected = weather
+                break
+        if selected == self.world.weather:
+            return []
+        previous = self.world.weather
+        self.world.weather = selected
+        return [WorldEvent(
+            world_hour, "weather",
+            f"The weather changed from {previous} to {selected}.",
+        )]
 
     def _daily_settlement_cycle(self, world_hour: int) -> list[WorldEvent]:
         events = []
