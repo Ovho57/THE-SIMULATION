@@ -41,6 +41,15 @@ def _work_context(world, citizen, settlement):
     weather = world.weather.lower()
     weather_factor = 0.65 if weather in {"storm", "drought", "snow"} else 1.0
 
+    if occupation in {"forager", "gatherer"}:
+        nearby_woodland = any(
+            item.terrain in {Terrain.FOREST, Terrain.HILLS}
+            and abs(x - citizen.x) + abs(y - citizen.y) <= 2
+            for (x, y), item in world.map.tiles.items()
+        )
+        available = nearby_woodland or occupation == "forager"
+        return ("gather wild food" if occupation == "forager" else "collect fallen wood",
+                available, max(0.0, min(1.0, 0.4 + skill * 0.5 + (0.1 if nearby_woodland else 0.0))) * weather_factor)
     if occupation == "farmer":
         season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(
             world.calendar.season, 0.7
@@ -83,7 +92,17 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
     output = 0.0
     detail = "conditions prevented useful work"
 
-    if available and occupation == "farmer":
+    if available and occupation == "forager":
+        tile = world.map.tile_at(citizen.x, citizen.y)
+        terrain_bonus = 0.16 if tile.terrain in {Terrain.FOREST, Terrain.HILLS} else 0.08
+        output = terrain_bonus * (0.5 + skill)
+        settlement.change_stock(Resource.FOOD, output)
+        detail = f"gathered {output:.3f} portions of wild food"
+    elif available and occupation == "gatherer":
+        output = 0.12 * (0.5 + skill)
+        settlement.change_stock(Resource.TIMBER, output)
+        detail = f"collected {output:.3f} units of fallen wood"
+    elif available and occupation == "farmer":
         season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(
             world.calendar.season, 0.7
         )
@@ -191,7 +210,7 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
                 energy_cost=0.08, memory_tags=("work", task.replace(" ", "_")),
                 identity_tags=("work", citizen.occupation, "craft" if citizen.occupation in {"blacksmith", "weaver"} else "care" if citizen.occupation in {"healer", "herbalist"} else "knowledge" if citizen.occupation in {"scribe", "scout"} else "stewardship" if citizen.occupation == "steward" else "cultivation"),
             ))
-        if settlement.stock(Resource.GRAIN) >= 0.2 and (meal_hours or agent.needs.satisfaction(NeedType.FOOD) < 35):
+        if (settlement.stock(Resource.FOOD) >= 0.2 or settlement.stock(Resource.GRAIN) >= 0.2) and (meal_hours or agent.needs.satisfaction(NeedType.FOOD) < 35):
             actions.append(ActionOption(
                 "Eat", need_relief={NeedType.FOOD: 14},
                 memory_tags=("food", "meal"), identity_tags=("survival",),
@@ -199,7 +218,7 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         companions = [
             other for other in world.citizens.values()
             if other.citizen_id != citizen.citizen_id
-            and other.x == citizen.x and other.y == citizen.y
+            and other.settlement_id == citizen.settlement_id
         ]
         if companions and social_hours:
             actions.append(ActionOption(
@@ -219,7 +238,8 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             emotional_weight = min(0.8, gain / 15.0)
             outcome = f"{action.name.lower()} restored {gain:.1f} rest"
         elif action.name == "Eat":
-            settlement.change_stock(Resource.GRAIN, -0.2)
+            food_resource = Resource.FOOD if settlement.stock(Resource.FOOD) >= 0.2 else Resource.GRAIN
+            settlement.change_stock(food_resource, -0.2)
             before = agent.needs.satisfaction(NeedType.FOOD)
             agent.needs.change(NeedType.FOOD, 14)
             gain = agent.needs.satisfaction(NeedType.FOOD) - before
