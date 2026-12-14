@@ -18,3 +18,5 @@ button:active,button.active{background:#536d42;border-color:#f0d58a}
 
 /* Compact cognitive-state rows remain readable inside the citizen inspector. */
 .detail-row b{max-width:62%;text-align:right;overflow-wrap:anywhere;font-weight:600}.details .detail-row:nth-last-child(-n+6){background:rgba(231,198,111,.045)}
+
+.weather-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px 12px 13px}.weather-controls button{font-size:9px;padding:8px 5px;text-transform:uppercase;letter-spacing:.5px}.weather-controls button.selected{background:#80663b;border-color:#f0d58a;color:#fff2c5}.weather-controls .weather-natural{grid-column:1/-1;background:#334a38}
