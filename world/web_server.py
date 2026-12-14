@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from pathlib import Path\nimport os
 from urllib.parse import unquote
 
 from ai.models import NeedType
@@ -50,7 +50,7 @@ def snapshot():
             "destination": c.destination_settlement_id,
         })
     events = [{"hour": e.world_hour % 24, "day": (e.world_hour // 24) + 1,
-               "category": e.category, "description": e.description}
+               "category": e.category, "description": e.description,\n               "index": len(engine.events) - len(engine.events[-35:]) + i}\n              for i, e in enumerate(engine.events[-35:])}
               for e in engine.events[-35:]]
     return {"world": world.name, "width": world.map.width,
             "height": world.map.height, "tiles": tiles,
@@ -97,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
                 engine.tick(hours)
                 self._send(200, json.dumps(snapshot()))
             elif path == "/api/save":
-                save_world(world, engine, str(ROOT / "saves" / "vale.json"))
+                (ROOT / "saves").mkdir(exist_ok=True)\n                save_world(world, engine, str(ROOT / "saves" / "vale.json"))
                 self._send(200, '{"saved":true}')
             elif path == "/api/load":
                 world, engine = load_world(str(ROOT / "saves" / "vale.json"))
