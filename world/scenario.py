@@ -118,3 +118,21 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
         "The first spring of Year 1 dawns in the Vale of Alder."
     )
     return world, WorldEngine(world, seed=seed)
+
+
+def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEngine]:
+    """Create the smaller origin scenario with exactly two founding citizens."""
+    world, _ = create_founders_world(seed=seed)
+    world.citizens = {
+        citizen_id: world.citizens[citizen_id]
+        for citizen_id in ("c01", "c02")
+    }
+    world.citizens["c01"].gender = "male"
+    world.citizens["c02"].gender = "female"
+    for settlement_id, settlement in world.settlements.items():
+        settlement.population = 2 if settlement_id == "alderkeep" else 0
+    world.chronicles = [
+        "Two strangers begin a new life in the Vale of Alder.",
+        "The first spring of Year 1 dawns over an unsettled valley.",
+    ]
+    return world, WorldEngine(world, seed=seed)
