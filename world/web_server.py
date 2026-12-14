@@ -20,6 +20,17 @@ WEB = ROOT / "web"
 world, engine = create_origin_world()
 
 
+def _temperature(season: str, weather: str, hour: int) -> float:
+    """Simple local outdoor temperature model for the current season and weather."""
+    seasonal = {"spring": 18.0, "summer": 26.0, "autumn": 19.0, "winter": 8.0}
+    weather_adjustment = {
+        "fair": 0.0, "cloudy": -1.0, "rain": -3.0,
+        "storm": -4.0, "snow": -8.0, "drought": 3.0,
+    }
+    daily_cycle = 4.0 * __import__("math").cos((hour - 14) * __import__("math").pi / 12)
+    return seasonal.get(season, 18.0) + weather_adjustment.get(weather.lower(), 0.0) + daily_cycle
+
+
 def snapshot():
     calendar = world.calendar
     tiles = []
@@ -47,6 +58,7 @@ def snapshot():
             "settlement": world.settlements[citizen.settlement_id].name,
             "x": citizen.x, "y": citizen.y,
             "food": round(needs.satisfaction(NeedType.FOOD)),
+            "thirst": round(needs.satisfaction(NeedType.THIRST)),
             "social": round(needs.satisfaction(NeedType.SOCIAL)),
             "rest": round(needs.satisfaction(NeedType.REST)),
             "destination": citizen.destination_settlement_id,
@@ -65,7 +77,9 @@ def snapshot():
         "height": world.map.height, "tiles": tiles,
         "settlements": settlements, "citizens": citizens,
         "year": calendar.year, "day": calendar.day, "hour": calendar.hour,
-        "season": calendar.season, "events": events,
+        "season": calendar.season, "weather": world.weather,
+        "temperature_c": round(_temperature(calendar.season, world.weather, calendar.hour), 1),
+        "events": events,
     }
 
 
