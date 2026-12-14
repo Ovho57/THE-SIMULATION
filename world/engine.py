@@ -37,15 +37,32 @@ class WorldEngine:
         for citizen in world.citizens.values():
             self.communication.register_citizen(citizen.citizen_id, citizen.settlement_id)
 
-    def tick(self, hours: int = 1) -> tuple[WorldEvent, ...]:
-        if hours < 1:
-            raise ValueError("Tick must advance at least one hour.")
+    def tick(self, hours: int = 1, *, minutes: int | None = None) -> tuple[WorldEvent, ...]:
+        """Advance simulation time; browser play uses minute-sized increments.
+
+        The hours argument remains for compatibility with existing tests/tools.
+        Autonomous walking advances every five simulation minutes while running.
+        """
+        if minutes is None:
+            if hours < 1:
+                raise ValueError("Tick must advance at least one hour.")
+            total_minutes = hours * 60
+        else:
+            if minutes < 1:
+                raise ValueError("Tick must advance at least one minute.")
+            total_minutes = minutes
+
         new_events = []
-        for _ in range(hours):
-            day_started = self.world.calendar.advance_hour()
+        for _ in range(total_minutes):
+            day_started = self.world.calendar.advance_minute()
+            absolute_minute = self.world.calendar.absolute_minute
             absolute_hour = self.world.calendar.absolute_hour
-            for citizen in self.world.citizens.values():
-                decay_needs(citizen.agent.needs, 1.0)
+
+            # Needs retain their former hourly decay rate.
+            if self.world.calendar.minute == 0:
+                for citizen in self.world.citizens.values():
+                    decay_needs(citizen.agent.needs, 1.0)
+
             if day_started:
                 if self.world.name == "The First Dawn":
                     regenerate_natural_resources(self.world)
@@ -53,14 +70,19 @@ class WorldEngine:
                 new_events.extend(self._daily_settlement_cycle(absolute_hour))
                 for citizen in self.world.citizens.values():
                     citizen.agent.consolidate_memories()
-            new_events.extend(advance_autonomous_travel(self.world, absolute_hour))
-            if absolute_hour % 4 == 0:
+
+            # Citizens take gradual steps while Play is active. Pausing stops
+            # requests to this method, so movement freezes with the world.
+            if absolute_minute % 5 == 0:
+                new_events.extend(advance_autonomous_travel(self.world, absolute_hour))
+
+            if self.world.calendar.minute == 0 and absolute_hour % 4 == 0:
                 new_events.extend(run_citizen_life_cycle(self.world, absolute_hour))
                 new_events.extend(run_primitive_development(self.world, absolute_hour, self.random))
                 new_events.extend(self._social_encounters(absolute_hour))
                 for description in advance_wildlife(self.world, absolute_hour, self.random):
                     new_events.append(WorldEvent(absolute_hour, "wildlife", description))
-            if self.world.calendar.year != self._last_year:
+            if self.world.calendar.minute == 0 and self.world.calendar.year != self._last_year:
                 new_events.append(WorldEvent(
                     absolute_hour, "calendar",
                     f"Year {self.world.calendar.year} has begun."
