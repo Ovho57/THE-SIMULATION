@@ -1,5 +1,7 @@
 # Research Session 26 — Is modelling yourself different from storing information about yourself?
 
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Prepared research lesson; awaiting the researcher's review and answers.  
 **Research area:** Self-models, agency, predictive processing, and the limits of functional evidence.
 
