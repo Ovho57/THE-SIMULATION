@@ -105,11 +105,15 @@ class WaterSurvivalTests(unittest.TestCase):
         camp = world.settlements["first_camp"]
         camp.change_stock(Resource.FOOD, -11)
         camp.change_stock(Resource.TIMBER, -2)
+        world.calendar.day = 2
         events = run_primitive_development(world, 24, random.Random(4))
         self.assertEqual(len(camp.farm_plots), 1)
         self.assertEqual(camp.fields, 1)
         self.assertTrue(any(event.category == "agriculture" for event in events))
-        self.assertGreater(camp.farm_plots[0]["growth"], 0)
+        self.assertEqual(camp.farm_plots[0]["growth"], 0)
+        world.calendar.day = 3
+        run_primitive_development(world, 48, random.Random(4))
+        self.assertEqual(camp.farm_plots[0]["growth"], 1)
 
 
     def test_wild_food_and_timber_regrow_but_never_exceed_ecological_capacity(self):
@@ -140,6 +144,30 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertAlmostEqual(citizen.inventory[Resource.TIMBER], 1.5)
         self.assertTrue(any(event.category == "resource_delivery" for event in events))
 
+
+    def test_farming_preserves_emergency_food_reserve(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        events = run_primitive_development(world, 4, random.Random(4))
+        self.assertEqual(camp.farm_plots, [])
+        self.assertEqual(camp.stock(Resource.FOOD), 14)
+
+    def test_partial_crop_harvest_cannot_duplicate_food(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.FOOD, 11)
+        camp.farm_plots.append({"planted_day": 1, "growth": 5, "last_growth_day": 1})
+        before = camp.stock(Resource.FOOD)
+        run_primitive_development(world, 48, random.Random(4))
+        self.assertAlmostEqual(camp.stock(Resource.FOOD), before)
+        camp.change_stock(Resource.FOOD, -1)
+        run_primitive_development(world, 52, random.Random(4))
+        self.assertAlmostEqual(camp.stock(Resource.FOOD), before)
+        self.assertAlmostEqual(camp.farm_plots[0]["harvest_remaining"], 4)
+        camp.change_stock(Resource.FOOD, -1)
+        run_primitive_development(world, 56, random.Random(4))
+        self.assertAlmostEqual(camp.stock(Resource.FOOD), before)
+        self.assertAlmostEqual(camp.farm_plots[0]["harvest_remaining"], 3)
 
     def test_ripe_crop_is_not_lost_when_storage_is_full(self):
         world, engine = create_origin_world(seed=4)
