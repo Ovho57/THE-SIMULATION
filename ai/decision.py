@@ -108,7 +108,8 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
                   planned_action_names: tuple[str,...]=(),
                   neural_model: NeuralActionModel|None=None,
                   identity: IdentityProfile|None=None,
-                  forecasts: dict[str, dict[str, float]]|None=None) -> Decision:
+                  forecasts: dict[str, dict[str, float]]|None=None,
+                  future_scores: dict[str, float]|None=None) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
@@ -137,6 +138,12 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
             score += forecast["expected_utility"] * 8.0
             reasons = reasons + (
                 f"forecasted outcome {forecast['predicted_outcome']:.2f}; expected benefit {forecast['expected_benefit']:.2f}; risk cost {forecast['risk_cost']:.2f}",
+            )
+        if future_scores and action.name in future_scores:
+            future_score = future_scores[action.name]
+            score += future_score * 2.0
+            reasons = reasons + (
+                f"three-step plan value {future_score:.2f} considered",
             )
         ranked.append((score,index,action,reasons))
     ranked.sort(key=lambda item:(item[0],-item[1]),reverse=True)
