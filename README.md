@@ -51,7 +51,7 @@ Run a controlled 24-day comparison of citizens with positive social, adverse soc
 python -m experiments.life_trajectory_evaluation --days 24
 ```
 
-The experiment holds personality, needs and available actions constant, then compares decisions with personal history enabled against a history-ablated control. It reports distinct action paths and the fraction of decisions changed by personal history. This is a small, controlled decision experiment, not evidence of realistic human social development or subjective experience. It is also run in continuous integration.
+The experiment holds personality, needs, available actions and initial identity summaries constant. It compares a branch with formative episodes available for retrieval against a matched control with episodic recall disabled. Both branches update their own preferences from trial outcomes. It reports distinct action paths and the fraction of decisions changed by episode recall. This isolates one functional contribution of episodic recall in a simplified model; it is not evidence of realistic human social development or subjective experience. It is also run in continuous integration.
 
 ## Design principles
 
