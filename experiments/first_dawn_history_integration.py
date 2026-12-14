@@ -24,6 +24,10 @@ def _run(condition: str, seed: int = 17) -> dict:
     ena.identity.interests.clear()
     ena.identity.history.clear()
     ena.identity.current_world_time = world.calendar.absolute_hour
+    # Match the decision context and remove thirst as a competing urgent need.
+    # Social pressure makes the community-tagged action genuinely relevant.
+    ena.needs.values[NeedType.THIRST] = 100.0
+    ena.needs.values[NeedType.SOCIAL] = 35.0
 
     if condition != "control":
         valence = 1.0 if condition == "supportive" else -1.0
