@@ -55,6 +55,7 @@ class WorldMap:
     tiles: dict[tuple[int, int], MapTile] = field(default_factory=dict)
     resources: dict[tuple[int, int], dict[Resource, float]] = field(default_factory=dict)
     resource_capacity: dict[tuple[int, int], dict[Resource, float]] = field(default_factory=dict)
+    elevations: dict[tuple[int, int], float] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.width < 1 or self.height < 1:
@@ -62,6 +63,9 @@ class WorldMap:
         for (x, y), tile in self.tiles.items():
             if (x, y) != (tile.x, tile.y) or not self.in_bounds(x, y):
                 raise ValueError("Tile coordinates must match an in-bounds map position.")
+        for position, elevation in self.elevations.items():
+            if not self.in_bounds(*position) or not 0.0 <= elevation <= 1.0:
+                raise ValueError("Elevation values must be between 0 and 1 inside the map.")
         for position, deposits in self.resources.items():
             if not self.in_bounds(*position):
                 raise ValueError("Natural resource deposits must be inside the map.")
@@ -252,6 +256,7 @@ class MedievalWorld:
     citizens: dict[str, WorldCitizen] = field(default_factory=dict)
     chronicles: list[str] = field(default_factory=list)
     weather: str = "fair"
+    wildlife: list[object] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.name.strip():
