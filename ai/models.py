@@ -5,7 +5,7 @@ from typing import Mapping
 
 
 class NeedType(str, Enum):
-    FOOD="food"; REST="rest"; SAFETY="safety"; SOCIAL="social"
+    FOOD="food"; REST="rest"; THIRST="thirst"; SAFETY="safety"; SOCIAL="social"
     BELONGING="belonging"; PURPOSE="purpose"; FINANCIAL="financial"
 
 
