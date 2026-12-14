@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import RLock
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 world, engine = create_origin_world()
 weather_override: str | None = None
+world_lock = RLock()
 
 
 def _temperature(season: str, weather: str, hour: int) -> float:
@@ -127,7 +129,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = unquote(self.path.split("?", 1)[0])
         if path == "/api/state":
-            self._send(200, json.dumps(snapshot()))
+            with world_lock:
+                body = json.dumps(snapshot())
+            self._send(200, body)
             return
         relative = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (WEB / relative).resolve()
@@ -144,24 +148,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         global world, engine, weather_override
         path = self.path.split("?", 1)[0]
-        length = int(self.headers.get("Content-Length", "0"))
-        payload = json.loads(self.rfile.read(length) or b"{}")
         try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 0 or length > 65536:
+                raise ValueError("Request body is too large.")
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object.")
             if path == "/api/tick":
                 hours = int(payload.get("hours", 1))
                 if not 1 <= hours <= 24:
                     raise ValueError("Advance between 1 and 24 hours.")
-                engine.tick(hours)
-                self._send(200, json.dumps(snapshot()))
+                with world_lock:
+                    engine.tick(hours)
+                    body = json.dumps(snapshot())
+                self._send(200, body)
             elif path == "/api/god/weather":
                 requested = str(payload.get("weather", "natural")).lower()
-                if requested == "natural":
-                    weather_override = None
-                elif requested in WEATHER_TYPES:
-                    weather_override = requested
-                else:
-                    raise ValueError("Choose a supported weather condition.")
-                self._send(200, json.dumps(snapshot()))
+                with world_lock:
+                    if requested == "natural":
+                        weather_override = None
+                    elif requested in WEATHER_TYPES:
+                        weather_override = requested
+                    else:
+                        raise ValueError("Choose a supported weather condition.")
+                    body = json.dumps(snapshot())
+                self._send(200, body)
             elif path == "/api/save":
                 (ROOT / "saves").mkdir(exist_ok=True)
                 save_world(world, engine, str(ROOT / "saves" / "vale.json"))
@@ -172,8 +184,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(snapshot()))
             else:
                 self._send(404, '{"error":"Unknown endpoint"}')
-        except (ValueError, OSError, KeyError) as error:
+        except (ValueError, OSError, KeyError, json.JSONDecodeError) as error:
             self._send(400, json.dumps({"error": str(error)}))
+        except Exception as error:
+            import traceback
+            traceback.print_exc()
+            self._send(500, json.dumps({"error": f"Simulation tick failed: {type(error).__name__}: {error}"}))
 
     def log_message(self, format, *args):
         print("[web] " + format % args)
