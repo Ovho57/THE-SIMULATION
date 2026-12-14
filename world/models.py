@@ -21,6 +21,7 @@ class Climate(str, Enum):
 
 
 class Resource(str, Enum):
+    FOOD = "food"
     GRAIN = "grain"
     TIMBER = "timber"
     STONE = "stone"
