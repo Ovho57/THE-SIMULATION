@@ -7,7 +7,7 @@ class BrowserWorldSnapshotTests(unittest.TestCase):
     def test_snapshot_contains_map_settlements_and_founders(self):
         state = snapshot()
         self.assertEqual((state["width"], state["height"]), (30, 22))
-        self.assertEqual(len(state["tiles"]), 165)
+        self.assertEqual(len(state["tiles"]), 660)
         self.assertEqual(len(state["settlements"]), 1)
         self.assertEqual(len(state["citizens"]), 2)
         self.assertEqual(state["season"], "spring")
