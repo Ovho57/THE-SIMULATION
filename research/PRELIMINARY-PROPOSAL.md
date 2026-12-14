@@ -211,3 +211,21 @@ The next decision is whether to:
 2. approve a small, explicitly functional reproduction study based on established mechanisms.
 
 No code or architecture has been changed. No evidence of subjective experience has been produced. The central question remains open.
+
+
+## 16. Final critical-review addendum — 14 December 2026
+
+The subsequent review of theory-derived indicators and adversarial theory testing adds two important constraints to this proposal:
+
+1. **Indicator gaming and theory dependence:** Butlin et al. explicitly warn that behavioural and even computational indicators can be engineered into a system without necessarily establishing the target phenomenon. An implemented workspace, recurrent loop, self-model, or regulation mechanism must therefore be treated as a functional mechanism and a theory-relative indicator—not a consciousness certificate. The proposal must identify the theory motivating each indicator and the assumptions required to interpret it.
+2. **Adversarial theory testing:** The COGITATE Consortium's 2025 comparison of IIT and GNWT shows the value of preregistered divergent predictions and transparent mixed results. It challenged important predictions from both theories without resolving consciousness. THE SIMULATION should isolate mechanisms, specify predictions in advance, and report results that challenge its preferred design.
+
+Additional references:
+- Butlin et al. (2025; published June 2026), “Identifying indicators of consciousness in AI systems.” https://doi.org/10.1016/j.tics.2025.10.011
+- Cogitate Consortium et al. (2025), “Adversarial testing of global neuronal workspace and integrated information theories of consciousness.” https://doi.org/10.1038/s41586-025-08888-1
+
+### Scoped research-cycle completion
+
+The preliminary desk-research and proposal cycle is complete as a scoped package. It is **not** an exhaustive systematic review of all consciousness research, does **not** establish that the candidate experiment is original, and does **not** solve or prove the possibility of artificial subjective experience.
+
+The next phase requires the researcher's review and explicit approval. No code or architecture changes are authorized by this document.
