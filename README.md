@@ -1,74 +1,76 @@
 # THE SIMULATION
 
-A lightweight, persistent artificial society simulation. The default world begins at the **first dawn of humanity**, with two people living in an untamed river valley.
+A small artificial-society project I'm building in Python.
 
-## The starting world
+The idea is simple to describe and difficult to get right: create a world with a few people in it, give each person needs and memories, and see what happens when they make decisions and interact. I want to understand the systems underneath it, not just make a convincing-looking demo.
 
-- A 15 × 11 wilderness map with open grassland, woodland, hills, marsh and a winding river.
-- One primitive camp: a simple shelter and a small fire.
-- Exactly two founders: Aren and Ena, one male and one female.
-- No kingdoms, towns, noble houses, currency, roads or modern technology.
-- Survival begins with gathering wild food, collecting fallen wood, resting, exploring and learning.
-- The world clock tracks hours, days, years and seasons.
+This is an experiment, not a finished game or a claim that the agents are conscious.
 
-The original medieval scenario remains available through `create_founders_world()` for older experiments; it is no longer the default world.
+## What is here right now
 
-## AI systems
+- A Python world simulation with terrain, resources, settlements and a small starting population.
+- Citizen systems for needs, goals, personality, memory, decisions and relationships.
+- A browser view for observing the world.
+- Early dialogue events and visual speech bubbles.
+- Some experiments and tests for checking parts of the behaviour.
 
-The `ai/` package contains explainable citizen systems: needs, personality, emotions, memory, goals, decisions, planning, development, discovery, relationships, collective knowledge, structured language and a small neural decision model.
+A few things are still rough. The clock and movement need more end-to-end checking in the browser. Speech bubbles have been added in code, but I have not confirmed how they look on every device. Weather currently changes the presentation; it does not yet drive the wider ecology. Wildlife behaviour is limited too.
 
-Citizens are software agents. Their apparent autonomy comes from programmed decision-making, state, memory and interactions; it is not evidence of subjective consciousness. Dialogue is structured and limited, not unrestricted human-level conversation.
+Please treat a feature as working only where the code and tests actually demonstrate it. A passing unit test is useful, but it is not the same as testing the whole simulation in a real browser.
 
-## Run in Termux or desktop
+## Run it locally
 
-Requires Python 3.10 or newer.
+Python 3.10 or newer is required. The core simulation uses the standard library.
 
-```bash
-python -m world.demo
-```
-
-## Browser pixel observer
-
-Start the local server:
+Start the browser server:
 
 ```bash
 python -m world.web_server
 ```
 
-Open **http://127.0.0.1:8765** in the browser on the same device. The browser connects to the live Python simulation, not a static mock. Use Run/Pause, one-hour stepping, speed controls, pan and zoom, and tap a person to inspect their needs and status.
+Then open:
 
-## Tests
+```text
+http://127.0.0.1:8765
+```
+
+To run the command-line demo instead:
+
+```bash
+python -m world.demo
+```
+
+Run the tests:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Personal-history trajectory experiment
+## Project layout
 
-Run a controlled 24-day comparison of citizens with positive social, adverse social and neutral formative histories:
+- `ai/` — citizen state and decision-making systems.
+- `world/` — map, simulation rules, calendar, events and server.
+- `web/` — browser-based observer.
+- `tests/` — automated checks.
+- `experiments/` — small experiments for specific behaviour.
+- `research/` — design notes and investigation documents.
 
-```bash
-python -m experiments.life_trajectory_evaluation --days 24
-```
+## A note on the research
 
-The experiment holds personality, needs, available actions and initial identity summaries constant. It compares a branch with formative episodes available for retrieval against a matched control with episodic recall disabled. Both branches update their own preferences from trial outcomes. It reports distinct action paths and the fraction of decisions changed by episode recall. This isolates one functional contribution of episodic recall in a simplified model; it is not evidence of realistic human social development or subjective experience. It is also run in continuous integration.
+Some research and implementation notes were written in concentrated development sessions, so the commit history is dense. They are working documents, not evidence that every idea has been implemented or independently validated. I use AI tools as part of my development workflow, but I still need to inspect the code, understand the decisions and verify the results. If something is broken, it belongs in the project notes as a limitation rather than being described as complete.
 
-## First Dawn autobiographical integration probe
+## What I want to work on next
 
-Run a matched probe through the real First Dawn citizen action lifecycle:
+1. Make the browser clock and citizen movement reliable.
+2. Verify dialogue bubbles and make conversations easier to follow.
+3. Connect weather and the environment to actual world rules.
+4. Improve persistence so a hosted world can survive server restarts.
+5. Keep testing behaviour before adding more complicated AI.
 
-```bash
-python -m experiments.first_dawn_history_integration
-```
+## Important limitation
 
-It compares a control with supportive and adverse community episodes while holding the generated world, citizen state and action menu constant. The probe isolates episodic recall from the preference summary, and is intentionally a one-decision integration check rather than a claim of robust social development or subjective experience. It is run in continuous integration.
+These citizens are software agents. Their apparent independence comes from programmed state, rules, memory and interaction. That can be interesting to study, but it is not proof of subjective experience or human-like consciousness.
 
-## Design principles
+---
 
-- World rules own geography, resources, time and events.
-- Each citizen has private memories, beliefs, goals and relationships.
-- Actions must change the world through explicit rules and resource costs.
-- Keep systems lightweight, inspectable and testable.
-- Do not confuse simulated behaviour with proof of consciousness.
-
-**Current limitation:** population growth, births, family formation and inter-generational development are not yet implemented. The first two people are the starting population, not a guarantee of automatic future generations.
+This project is being built in public, one system at a time. Expect experiments, revisions and unfinished edges.
