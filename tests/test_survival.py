@@ -1,4 +1,5 @@
 import unittest
+import random
 
 from ai.models import NeedType
 from ai.needs import decay_needs
@@ -8,6 +9,7 @@ from world.life import _perform_occupation_work
 from world.models import Resource
 from world.scenario import create_origin_world
 from world.survival import find_nearest_water_bank, is_near_water
+from world.primitive import run_primitive_development
 
 
 class WaterSurvivalTests(unittest.TestCase):
