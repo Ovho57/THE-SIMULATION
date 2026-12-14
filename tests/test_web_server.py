@@ -1,0 +1,25 @@
+import unittest
+
+from world.web_server import snapshot
+
+
+class BrowserWorldSnapshotTests(unittest.TestCase):
+    def test_snapshot_contains_map_settlements_and_founders(self):
+        state = snapshot()
+        self.assertEqual((state["width"], state["height"]), (15, 11))
+        self.assertEqual(len(state["tiles"]), 165)
+        self.assertEqual(len(state["settlements"]), 3)
+        self.assertEqual(len(state["citizens"]), 8)
+        self.assertEqual(state["season"], "spring")
+
+    def test_citizen_snapshot_contains_inspectable_needs(self):
+        citizen = snapshot()["citizens"][0]
+        self.assertIn("name", citizen)
+        self.assertIn("occupation", citizen)
+        for need in ("food", "social", "rest"):
+            self.assertGreaterEqual(citizen[need], 0)
+            self.assertLessEqual(citizen[need], 100)
+
+
+if __name__ == "__main__":
+    unittest.main()
