@@ -1,4 +1,4 @@
-const canvas=document.getElementById('map');canvas.width=4400;canvas.height=2400;let ctx=canvas.getContext('2d');const weatherCanvas=document.getElementById('weather-overlay');weatherCanvas.width=4400;weatherCanvas.height=2400;const weatherCtx=weatherCanvas.getContext('2d');const terrainCanvas=document.createElement('canvas');terrainCanvas.width=4400;terrainCanvas.height=2400;const terrainCtx=terrainCanvas.getContext('2d');let terrainDirty=true;const visualPositions=new Map();const viewport=document.getElementById('viewport'),worldEl=document.getElementById('world');
+const canvas=document.getElementById('map');canvas.width=4400;canvas.height=2400;let ctx=canvas.getContext('2d');const weatherCanvas=document.getElementById('weather-overlay');weatherCanvas.width=1100;weatherCanvas.height=600;const weatherCtx=weatherCanvas.getContext('2d');const terrainCanvas=document.createElement('canvas');terrainCanvas.width=4400;terrainCanvas.height=2400;const terrainCtx=terrainCanvas.getContext('2d');let terrainDirty=true;const visualPositions=new Map();const viewport=document.getElementById('viewport'),worldEl=document.getElementById('world');
 const W=64,H=48,TW=64,TH=32;let state=null,elevationGrid={},scale=.72,offset={x:10,y:10},running=false,speed=1,selected=null,lastEventIndex=0,drag=null,pointerStart=null,mode='inspect';
 const colors={plains:'#a7b66c',forest:'#386342',hills:'#a18c60',mountain:'#747b78',river:'#4b91bd',lake:'#3979a4',marsh:'#83956a'};
 const hash=s=>[...s].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7);
@@ -67,14 +67,14 @@ function drawWeather(){
   if(w==='rain'||w==='storm'){
     c.save();
     c.strokeStyle=w==='storm'?'rgba(224,240,248,.9)':'rgba(218,239,245,.88)';
-    c.lineWidth=w==='storm'?2.4:2;
+    c.lineWidth=w==='storm'?1.5:1.2;
     c.lineCap='round';
     const drift=now/(w==='storm'?20:27);
-    const count=w==='storm'?1500:1100;
+    const count=w==='storm'?480:350;
     for(let i=0;i<count;i++){
       const x=(i*97+drift*2.8)%weatherCanvas.width;
       const y=(i*53+drift*5.2)%weatherCanvas.height;
-      c.beginPath();c.moveTo(x,y);c.lineTo(x-(w==='storm'?10:7),y+(w==='storm'?25:19));c.stroke();
+      c.beginPath();c.moveTo(x,y);c.lineTo(x-(w==='storm'?4:3),y+(w==='storm'?8:6));c.stroke();
     }
     if(w==='storm'){c.fillStyle='rgba(20,31,45,.17)';c.fillRect(0,0,weatherCanvas.width,weatherCanvas.height)}
     c.restore();
@@ -97,7 +97,7 @@ function currentVisualPosition(id,fallback){const v=visualPositions.get(id);if(!
 function updatePanels(){if(!state)return;const wildlifeCount=document.getElementById('wildlife-count');if(wildlifeCount)wildlifeCount.textContent='WILDLIFE · '+(state.wildlife||[]).length+' ANIMALS';const c=state.citizens.find(x=>x.id===selected),sel=document.getElementById('selection'),details=document.getElementById('citizen-details');if(c){sel.innerHTML=`<div class="portrait">♟</div><div><b>${c.name}</b><small>${c.occupation.toUpperCase()} · ${c.settlement}</small></div>`;details.innerHTML=[['AGE',c.age],['LOCATION',c.x+', '+c.y],['FOOD',c.food+'%'],['THIRST',c.thirst+'%'],['SOCIAL',c.social+'%'],['REST',c.rest+'%'],['ACTIVITY',c.activity_target?'Walking to '+c.activity_target.join(', '):'At current location'],['INVENTORY',Object.entries(c.inventory||{}).map(([name,amount])=>name+' '+amount).join(', ')||'Empty'],['TOOLS',Object.entries(c.tools||{}).map(([name,count])=>name.replaceAll('_',' ')+' ×'+count).join(', ')||'None'],['MODEL GOALS',(c.mind?.goals||[]).join(' · ')||'No active need goals'],['MODEL EMOTION',Object.entries(c.mind?.emotions||{}).map(([name,value])=>name+' '+Math.round(value*100)+'%').join(' · ')||'Not available'],['MEMORY RECORDS',c.mind?.memory_count??0],['LAST CHOICE',c.mind?.last_action||'No decision yet'],['DECISION REASONS',(c.mind?.decision_reasoning||[]).join(' · ')||'No recorded explanation']].map(([a,b])=>`<div class="detail-row"><span>${a}</span><b>${b}</b></div>`).join('')}else{sel.innerHTML='<div class="portrait">✦</div><div><b>THE FIRST DAWN</b><small>Select a person to inspect them.</small></div>';details.innerHTML='<p>Two people begin with almost nothing. Watch their needs, choices, memories and skills change over time.</p>'}document.getElementById('settlements').innerHTML=state.settlements.map(s=>`<div class="settlement"><strong>${s.name}</strong><small>POPULATION ${s.population} · FOOD ${s.food} · WOOD ${s.timber} · STONE ${s.stone}</small><small>STORAGE ${s.storage_used}/${s.storage_capacity??"∞"} · BUILDINGS ${Object.entries(s.buildings||{}).map(([name,count])=>name+" "+count).join(", ")||"none"} · CROPS ${(s.farm_plots||[]).map(p=>Math.round(p.growth*20)+"%").join(", ")||"none"}</small></div>`).join('');document.getElementById('settlement-count').textContent=String(state.settlements.length).padStart(2,'0');const date=`DAY ${String(state.day).padStart(2,'0')} · ${String(state.hour).padStart(2,'0')}:00`;document.getElementById('date').textContent=date;document.getElementById('dock-date').textContent=date;document.getElementById('season').textContent=state.season.toUpperCase()+' · '+(state.weather||'fair').toUpperCase()+' · '+(state.temperature_c??20)+'°C';const weatherMode=document.getElementById('weather-mode');if(weatherMode)weatherMode.textContent=(state.weather_mode||'natural').toUpperCase();document.querySelectorAll('[data-weather]').forEach(button=>button.classList.toggle('selected',button.dataset.weather===state.weather&&state.weather_mode==='god'));document.getElementById('runstate').textContent=running?'RUNNING':'PAUSED'}
 function addEvents(items){const box=document.getElementById('events');for(const e of items){const el=document.createElement('div');el.className='event';const tm=document.createElement('time');tm.textContent=`DAY ${e.day} · ${String(e.hour).padStart(2,'0')}:00`;const tag=document.createElement('em');tag.textContent=e.category;el.append(tm,tag,document.createTextNode(' · '+e.description));box.prepend(el)}while(box.children.length>35)box.lastChild.remove()}
 async function refresh(){try{const r=await fetch('/api/state');if(!r.ok)throw Error();const next=await r.json();const now=performance.now();const previous=new Map((state?.citizens||[]).map(c=>[c.id,currentVisualPosition(c.id,c)]));setWorldState(next);for(const c of next.citizens){const from=previous.get(c.id);if(!from){visualPositions.set(c.id,{x:c.x,y:c.y});continue}if(from.x!==c.x||from.y!==c.y){visualPositions.set(c.id,{from,to:{x:c.x,y:c.y},started:now,duration:720})}}render();updatePanels();const fresh=next.events.filter(e=>e.index>=lastEventIndex);if(fresh.length){addEvents(fresh);lastEventIndex=Math.max(lastEventIndex,...fresh.map(e=>e.index+1))}}catch(e){document.getElementById('runstate').textContent='OFFLINE'}}
-let tickInProgress=false;
+let tickInProgress=false,simulationTimer=null;
 async function tick(){
   if(tickInProgress)return;
   tickInProgress=true;
@@ -115,14 +115,14 @@ async function tick(){
   }catch(error){
     running=false;document.getElementById('play').textContent='▶';
     status.textContent='ERROR: '+String(error.message||error).slice(0,48);
-  }finally{tickInProgress=false}
+  }finally{tickInProgress=false;if(running){clearTimeout(simulationTimer);simulationTimer=setTimeout(()=>tick(),1000)}}
 }
 document.getElementById('weather-controls').addEventListener('click',async event=>{const button=event.target.closest('[data-weather]');if(!button)return;button.disabled=true;try{const response=await fetch('/api/god/weather',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weather:button.dataset.weather})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Weather command failed');setWorldState(result);render();updatePanels()}catch(error){document.getElementById('runstate').textContent='GOD POWER ERROR';}finally{button.disabled=false}});
 document.getElementById('play').addEventListener('click',()=>{
   running=!running;
   document.getElementById('play').textContent=running?'Ⅱ':'▶';
   updatePanels();
-  if(running)tick();
+  if(running){clearTimeout(simulationTimer);tick();}else{clearTimeout(simulationTimer)}
 });
 document.getElementById('step').addEventListener('click',()=>tick());
 document.getElementById('speed').addEventListener('click',()=>{speed=speed===1?4:speed===4?12:1;document.getElementById('speed').textContent=speed+'×'});
@@ -133,7 +133,7 @@ document.getElementById('inspect-mode').onclick=()=>{mode='inspect';document.que
 document.getElementById('people-mode').onclick=()=>{mode='people';document.querySelectorAll('.dock-button').forEach(b=>b.classList.remove('active'));document.getElementById('people-mode').classList.add('active');panel.classList.remove('hidden');document.getElementById('selection').scrollIntoView({block:'nearest'})};
 document.getElementById('chronicle-mode').onclick=()=>{mode='chronicle';document.querySelectorAll('.dock-button').forEach(b=>b.classList.remove('active'));document.getElementById('chronicle-mode').classList.add('active');panel.classList.remove('hidden');document.getElementById('events').scrollIntoView({block:'nearest'})};
 viewport.addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY};drag={x:e.clientX-offset.x,y:e.clientY-offset.y};viewport.classList.add('dragging');viewport.setPointerCapture(e.pointerId)});viewport.addEventListener('pointermove',e=>{if(drag){offset={x:e.clientX-drag.x,y:e.clientY-drag.y};applyTransform()}});viewport.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;if(Math.abs(dx)<5&&Math.abs(dy)<5){const r=viewport.getBoundingClientRect(),x=(e.clientX-r.left-offset.x)/scale,y=(e.clientY-r.top-offset.y)/scale;const wx=x-2200,wy=y-110,ix=(wx/32+wy/16)/2,iy=(wy/16-wx/32)/2;const c=state?.citizens.find(z=>Math.abs(z.x-ix)<.45&&Math.abs(z.y-iy)<.45);if(c){selected=c.id;render();updatePanels();panel.classList.remove('hidden')}}drag=null;pointerStart=null;viewport.classList.remove('dragging')});viewport.addEventListener('wheel',e=>{e.preventDefault();const old=scale;scale=Math.max(.25,Math.min(2,scale*(e.deltaY<0?1.12:.89)));const r=viewport.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;offset.x=mx-(mx-offset.x)*scale/old;offset.y=my-(my-offset.y)*scale/old;applyTransform()},{passive:false});
-window.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))offset.y+=25;else if(['ArrowDown','s','S'].includes(e.key))offset.y-=25;else if(['ArrowLeft','a','A'].includes(e.key))offset.x+=25;else if(['ArrowRight','d','D'].includes(e.key))offset.x-=25;else return;applyTransform()});window.addEventListener('resize',fit);fit();refresh();setInterval(()=>{if(running&&!tickInProgress)tick()},1000);setInterval(refresh,4000);
+window.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))offset.y+=25;else if(['ArrowDown','s','S'].includes(e.key))offset.y-=25;else if(['ArrowLeft','a','A'].includes(e.key))offset.x+=25;else if(['ArrowRight','d','D'].includes(e.key))offset.x-=25;else return;applyTransform()});window.addEventListener('resize',fit);fit();refresh();setInterval(refresh,8000);
 
-let lastVisualFrame=0;function animateCitizens(now){if(state&&now-lastVisualFrame>=80){render();drawWeather();lastVisualFrame=now}requestAnimationFrame(animateCitizens)}
+let lastVisualFrame=0;function animateCitizens(now){if(state&&now-lastVisualFrame>=160){render();drawWeather();lastVisualFrame=now}requestAnimationFrame(animateCitizens)}
 requestAnimationFrame(animateCitizens);
