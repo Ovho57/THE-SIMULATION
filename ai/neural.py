@@ -64,6 +64,7 @@ class NeuralActionModel:
         self.w2 = [rng.uniform(-scale, scale) for _ in range(hidden_count)]
         self.b2 = 0.0
         self.training_examples = 0
+        self.online_training_examples = 0
         self.last_loss = 0.0
 
     @classmethod
@@ -83,6 +84,7 @@ class NeuralActionModel:
         model.b1 = list(map(float, weights["b1"])); model.w2 = list(map(float, weights["w2"]))
         model.b2 = float(weights["b2"])
         model.training_examples = int(checkpoint.get("training_examples", 0))
+        model.online_training_examples = 0
         model.pretraining_info = {key: checkpoint[key] for key in (
             "synthetic_training_scenarios", "epochs", "held_out_scenarios",
             "held_out_mse_before", "held_out_mse_after", "optimizer_updates")}
@@ -131,6 +133,7 @@ class NeuralActionModel:
                     )
                 self.b1[index] -= self.learning_rate * delta_hidden
         self.training_examples += 1
+        self.online_training_examples += 1
         self.last_loss = (self.predict(features) - target) ** 2
         return self.last_loss
 
@@ -141,6 +144,7 @@ class NeuralActionModel:
             "hidden_count": self.hidden_count,
             "output_count": 1,
             "training_examples": self.training_examples,
+            "online_training_examples": self.online_training_examples,
             "last_loss": round(self.last_loss, 6),
             "learning_rate": self.learning_rate,
             "pretraining": getattr(self, "pretraining_info", None),
