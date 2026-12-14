@@ -4,6 +4,7 @@ from __future__ import annotations
 from ai.development import DevelopmentExperience
 from ai.models import ActionOption, NeedType
 from world.models import Resource, Terrain
+from world.survival import is_near_water
 
 
 def _choose_social_companion(citizen, companions):
@@ -202,6 +203,13 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
                 "Sleep", need_relief={NeedType.REST: 28},
                 memory_tags=("sleep", "recovery"), identity_tags=("rest", "recovery"),
             ))
+        if (agent.needs.satisfaction(NeedType.THIRST) < 92
+                and is_near_water(world.map, citizen.x, citizen.y)):
+            actions.append(ActionOption(
+                "Drink", need_relief={NeedType.THIRST: 42},
+                memory_tags=("water", "drinking", "survival"),
+                identity_tags=("survival",),
+            ))
         if work_available and work_hours:
             actions.append(ActionOption(
                 "Work", need_relief={
@@ -245,6 +253,17 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             gain = agent.needs.satisfaction(NeedType.FOOD) - before
             emotional_weight = min(0.8, gain / 17.5)
             outcome = f"meal restored {gain:.1f} food; settlement grain decreased by 0.2"
+        elif action.name == "Drink":
+            before = agent.needs.satisfaction(NeedType.THIRST)
+            agent.needs.change(NeedType.THIRST, 42)
+            gain = agent.needs.satisfaction(NeedType.THIRST) - before
+            emotional_weight = min(0.85, gain / 30.0)
+            agent.remember(
+                f"Drank from a nearby natural water source at ({citizen.x}, {citizen.y}).",
+                ("water", "drinking", "survival", "location"),
+                emotional_weight, world_hour, "successful_drinking",
+            )
+            outcome = f"drank from nearby water and restored {gain:.1f} thirst"
         elif action.name == "Work":
             task, detail, success, output = _perform_occupation_work(
                 world, citizen, settlement, world_hour
