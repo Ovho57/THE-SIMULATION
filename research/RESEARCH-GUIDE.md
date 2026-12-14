@@ -34,13 +34,17 @@ We use an advanced research standard while explaining ideas in accessible langua
 | 08 | Sleep, wakefulness, and changing states of consciousness | [session-08.md](journal/session-08.md) |
 | 09 | Emotion, bodily signals, and interoception | [session-09.md](journal/session-09.md) |
 | 10 | Brain networks, neural correlates, and causal evidence | [session-10.md](journal/session-10.md) |
+| 11 | Indicators of possible consciousness in artificial systems | [session-11.md](journal/session-11.md) |
+| 12 | Does consciousness depend on the physical substrate? | [session-12.md](journal/session-12.md) |
+| 13 | Agency, embodiment, and interaction with the world | [session-13.md](journal/session-13.md) |
+| 14 | From a big question to a testable research hypothesis | [session-14.md](journal/session-14.md) |
 
-Sessions 03–10 are prepared lesson notes. Their review questions are intentionally unanswered until the researcher responds. Sessions 01–02 were studied in conversation.
+Sessions 03–14 are prepared lesson notes. Their review questions are intentionally unanswered until the researcher responds. Sessions 01–02 were studied in conversation.
 
 ## Research programme
 
 ### Phase A — Foundations and neuroscience
-1. Review Sessions 01–10 and correct misunderstandings.
+1. Review Sessions 01–14 and correct misunderstandings.
 2. Study perception across the senses and multisensory integration.
 3. Study attention, memory, metacognition, and self-representation.
 4. Study sleep, wakefulness, and other states of consciousness.
@@ -57,16 +61,18 @@ Sessions 03–10 are prepared lesson notes. Their review questions are intention
 
 ### Phase C — Artificial systems
 13. Review current AI capabilities and their limits.
-14. Study self-models, memory, attention, recurrent processing, and agent architectures.
-15. Study theoretical indicators proposed for assessing possible AI consciousness.
-16. Separate cognitive performance from evidence that could bear on subjective experience.
+14. Study theory-derived indicators and their limitations.
+15. Examine computational functionalism, substrate flexibility, and biological views.
+16. Study self-models, memory, attention, recurrent processing, agency, embodiment, and agent architectures.
+17. Separate cognitive performance from evidence that could bear on subjective experience.
 
 ### Phase D — Form a testable research programme
-17. Write a hypothesis with clear operational definitions.
-18. Specify observations that would support it and observations that would weaken it.
-19. Design simple experiments and baseline controls.
-20. Build lightweight models only after the research design is clear.
-21. Compare models, record limitations, and publish negative as well as positive results.
+18. Choose a research question only after reviewing the foundations.
+19. Write a hypothesis with clear operational definitions.
+20. Specify observations that would support it and observations that would weaken it.
+21. Design simple experiments and baseline controls.
+22. Build lightweight models only after the research design is clear.
+23. Compare models, record limitations, and publish negative as well as positive results.
 
 ## Research vocabulary
 
@@ -79,7 +85,10 @@ Sessions 03–10 are prepared lesson notes. Their review questions are intention
 - **Interoception:** sensing and interpreting signals from inside the body.
 - **Neural correlate of consciousness:** brain activity associated with a conscious experience.
 - **Perturbation:** a controlled change used to test how a system responds.
-- **Hypothesis:** a proposed explanation that can be tested.
+- **Indicator property:** a feature derived from a theory that may count as evidence for or against a consciousness hypothesis.
+- **Substrate:** the physical material or system implementing a process.
+- **Computational functionalism:** the view that the right kind of information processing is sufficient for consciousness, regardless of physical substrate.
+- **Operational definition:** a precise explanation of how a concept will be measured in an experiment.
 - **Control condition:** a comparison condition used to determine what a mechanism contributes.
 
 ## Journal policy
@@ -100,10 +109,13 @@ Never invent the researcher's personal conclusions or claim that an unanswered e
 - Greenwood & Garfinkel (2025), “Interoceptive Mechanisms and Emotional Processing,” *Annual Review of Psychology*: https://doi.org/10.1146/annurev-psych-020924-125202
 - Kronemer, Bandettini & Gonzalez-Castillo (2025), “Sleuthing subjectivity,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/s41583-025-00934-1
 - Cogitate Consortium (2025), “Adversarial testing of global neuronal workspace and integrated information theories of consciousness,” *Nature*: https://www.nature.com/articles/s41586-025-08888-1
-- Butlin et al. (2026), “Identifying indicators of consciousness in AI systems,” *Trends in Cognitive Sciences*: https://doi.org/10.1016/j.tics.2025.10.011
+- Butlin et al. (2023), “Consciousness in Artificial Intelligence: Insights from the Science of Consciousness”: https://arxiv.org/abs/2308.08708
+- Butlin et al. (2026), “Identifying indicators of consciousness in AI systems,” *Trends in Cognitive Sciences*, 30(6), 488–501: https://doi.org/10.1016/j.tics.2025.10.011
+- Dung & Kersten (2024), “Implementing artificial consciousness,” *Mind & Language*: https://doi.org/10.1111/mila.12532
+- Thagard (2022), “Energy Requirements Undermine Substrate Independence and Mind-Body Functionalism,” *Philosophy of Science*: https://doi.org/10.1017/psa.2021.15
 
 ## Current status
 
-Ten sessions have lesson documentation. Sessions 01–02 were studied in conversation; Sessions 03–10 are prepared for review. The next step is to work through the prepared lessons, answer their questions, and refine the research understanding.
+Fourteen sessions have lesson documentation. Sessions 01–02 were studied in conversation; Sessions 03–14 are prepared for review. The next step is to work through the prepared lessons, answer their questions, and refine the research understanding.
 
 No new simulation architecture or code should be implemented until the research phase is reviewed and the researcher explicitly chooses to proceed.
