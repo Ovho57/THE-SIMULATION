@@ -123,52 +123,72 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
 
 
 def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEngine]:
-    """Create the first-human-era wilderness with two founding people."""
-    width, height = 30, 22
-    tiles = {}
+    """Create a large, seeded wilderness with elevation, watersheds and wildlife."""
+    import math
+    from world.wildlife import WildlifeCreature
+
+    width, height = 64, 48
+    rng = random.Random(seed)
+
+    def peak(x, y, cx, cy, sx, sy, strength):
+        return strength * math.exp(-(((x-cx)/sx)**2 + ((y-cy)/sy)**2) / 2)
+
+    tiles, elevations = {}, {}
     for y in range(height):
         for x in range(width):
-            # Broad, varied wilderness with a gently winding river.
-            river_x = 13 + round(2.2 * __import__("math").sin(y / 3.8))
-            if abs(x - river_x) <= 1:
-                terrain = Terrain.RIVER
-            elif ((x - 5) ** 2 / 22 + (y - 5) ** 2 / 15 < 1
-                  or (x - 23) ** 2 / 30 + (y - 16) ** 2 / 20 < 1
-                  or (x - 3) ** 2 / 12 + (y - 17) ** 2 / 10 < 1):
-                terrain = Terrain.FOREST
-            elif ((x - 9) ** 2 + (y - 2) ** 2 < 8
-                  or (x - 24) ** 2 + (y - 5) ** 2 < 12
-                  or (x - 5) ** 2 + (y - 13) ** 2 < 9):
-                terrain = Terrain.HILLS
-            elif (x > 25 and y < 4) or (x < 3 and y < 3):
+            elevation = max(
+                peak(x, y, 8, 7, 5.5, 5.0, 1.0),
+                peak(x, y, 55, 9, 7.0, 5.5, .98),
+                peak(x, y, 53, 40, 6.5, 5.0, .92),
+                peak(x, y, 5, 40, 5.0, 6.0, .88),
+                peak(x, y, 35, 8, 12.0, 3.5, .52),
+            )
+            elevation = min(1.0, max(0.02, elevation + rng.uniform(-.025, .025)))
+            elevations[(x, y)] = round(elevation, 3)
+
+            river_x = 31 + round(3.2 * math.sin(y / 5.2) + 1.1 * math.sin(y / 2.7))
+            lake = ((x - 12) / 4.2) ** 2 + ((y - 31) / 3.2) ** 2 <= 1
+            lake_outlet = 14 <= x <= river_x and abs(y - 31) <= 1
+            if abs(x - river_x) <= 1 or lake or lake_outlet:
+                terrain = Terrain.RIVER if not lake else Terrain.LAKE
+                elevation = min(elevation, .08)
+                elevations[(x, y)] = round(elevation, 3)
+            elif elevation >= .76:
                 terrain = Terrain.MOUNTAIN
-            elif 10 <= x <= 12 and 13 <= y <= 15:
-                terrain = Terrain.MARSH
+            elif elevation >= .34:
+                terrain = Terrain.HILLS
             else:
-                terrain = Terrain.PLAINS
+                forest_regions = (
+                    ((x-18)/9)**2 + ((y-12)/7)**2 < 1,
+                    ((x-45)/10)**2 + ((y-31)/8)**2 < 1,
+                    ((x-8)/6)**2 + ((y-36)/8)**2 < 1,
+                    ((x-52)/7)**2 + ((y-21)/8)**2 < 1,
+                )
+                terrain = Terrain.FOREST if any(forest_regions) or rng.random() < .025 else Terrain.PLAINS
             tiles[(x, y)] = MapTile(x, y, terrain, terrain != Terrain.MOUNTAIN)
+
+    world_map = WorldMap(width, height, tiles, elevations=elevations)
     world = MedievalWorld(
-        "The First Dawn", WorldMap(width, height, tiles),
+        "The First Dawn", world_map,
         WorldCalendar(year=1, day=1, hour=6, season="spring"),
     )
-    # Natural deposits are finite. A seed changes their exact abundance while
-    # keeping a run reproducible for debugging and experiments.
-    resource_rng = random.Random(seed)
+
+    # Finite natural deposits follow habitat: forests, grasslands and marsh edges.
     for (x, y), tile in tiles.items():
         deposits = {}
         if tile.terrain == Terrain.FOREST:
-            deposits[Resource.FOOD] = round(resource_rng.uniform(0.7, 1.8), 3)
-            deposits[Resource.TIMBER] = round(resource_rng.uniform(1.0, 2.4), 3)
-        elif tile.terrain == Terrain.HILLS:
-            deposits[Resource.FOOD] = round(resource_rng.uniform(0.25, 0.75), 3)
-            deposits[Resource.STONE] = round(resource_rng.uniform(0.6, 1.4), 3)
-        elif tile.terrain == Terrain.MARSH:
-            deposits[Resource.FOOD] = round(resource_rng.uniform(0.4, 1.0), 3)
+            deposits[Resource.FOOD] = round(rng.uniform(1.0, 2.6), 3)
+            deposits[Resource.TIMBER] = round(rng.uniform(2.0, 4.5), 3)
+        elif tile.terrain in {Terrain.HILLS, Terrain.PLAINS}:
+            deposits[Resource.FOOD] = round(rng.uniform(.25, 1.0), 3)
+            if tile.terrain == Terrain.HILLS:
+                deposits[Resource.STONE] = round(rng.uniform(.8, 2.0), 3)
         if deposits:
-            world.map.resources[(x, y)] = dict(deposits)
+            world.map.resources[(x, y)] = deposits
             world.map.resource_capacity[(x, y)] = dict(deposits)
+
     camp = Settlement(
-        "first_camp", "First Camp", "village", 15, 11, 2,
+        "first_camp", "First Camp", "village", 24, 24, 2,
         {Resource.FOOD: 14, Resource.TIMBER: 3, Resource.HERBS: 2},
         market_days=(), storage_capacity=30.0,
     )
@@ -198,13 +218,38 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
             citizen_id, name, age, personality=personality, identity=identity
         )
         world.add_citizen(WorldCitizen(
-            agent, "first_camp", occupation, "first_household",
-            gender=gender,
+            agent, "first_camp", occupation, "first_household", gender=gender,
         ))
-    world.citizens["c01"].x, world.citizens["c01"].y = 14, 11
-    world.citizens["c02"].x, world.citizens["c02"].y = 16, 11
+    world.citizens["c01"].x, world.citizens["c01"].y = 23, 24
+    world.citizens["c02"].x, world.citizens["c02"].y = 25, 24
+
+    # Wildlife is persistent world state, not a decorative browser-only overlay.
+    habitats = [
+        ("deer", 17, 13, 7), ("deer", 44, 30, 6),
+        ("boar", 20, 11, 4), ("boar", 47, 32, 3),
+        ("rabbit", 10, 27, 4), ("rabbit", 38, 19, 5),
+    ]
+    animal_index = 0
+    for species, cx, cy, count in habitats:
+        for _ in range(count):
+            for _attempt in range(80):
+                x = max(0, min(width-1, cx + rng.randint(-4, 4)))
+                y = max(0, min(height-1, cy + rng.randint(-3, 3)))
+                if world.map.tile_at(x, y).terrain in {Terrain.FOREST, Terrain.HILLS, Terrain.PLAINS}:
+                    break
+            else:
+                continue
+            animal_index += 1
+            world.wildlife.append(WildlifeCreature(
+                f"wild_{animal_index:03d}", species, x, y,
+                hunger=rng.uniform(65, 95), thirst=rng.uniform(65, 95),
+                energy=rng.uniform(70, 100),
+                herd_id=f"{species}_group_{cx}_{cy}",
+            ))
+
     world.chronicles = [
         "Two people awaken beside a river in a vast, untamed land.",
-        "There are no kingdoms or towns here. Every shelter, tool and meal must be made or found.",
+        "Mountain ranges rise beyond forests, open grassland and a winding river.",
+        f"{len(world.wildlife)} wild animals inhabit the valley and surrounding habitats.",
     ]
     return world, WorldEngine(world, seed=seed)
