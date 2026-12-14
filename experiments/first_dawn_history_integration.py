@@ -7,6 +7,7 @@ causal probe, not a consciousness test or a model of human development.
 import json
 
 from ai.identity import LifeEvent
+from ai.models import NeedType
 from world.life import run_citizen_life_cycle
 from world.scenario import create_origin_world
 
@@ -45,11 +46,9 @@ def _run(condition: str, seed: int = 17) -> dict:
     return {
         "condition": condition,
         "ena_action": ena.last_decision.action.name,
-        "decision_reasons": list(ena.last_decision.reasons),
+        "decision_reasons": list(ena.last_decision.reasoning),
         "event": ena_event,
-        "social_need_after": round(ena.needs.satisfaction(__import__(
-            "ai.models", fromlist=["NeedType"]
-        ).NeedType.SOCIAL), 2),
+        "social_need_after": round(ena.needs.satisfaction(NeedType.SOCIAL), 2),
         "history_count": len(ena.identity.history),
     }
 
