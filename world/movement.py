@@ -32,6 +32,23 @@ def shortest_path(world_map, start: tuple[int, int], goal: tuple[int, int]):
     return None
 
 
+def _reachable_distances(world_map, start: tuple[int, int]) -> dict[tuple[int, int], int]:
+    """Compute shortest distances to every reachable tile with one breadth-first search."""
+    if not world_map.in_bounds(*start) or not world_map.tile_at(*start).passable:
+        return {}
+    distances = {start: 0}
+    queue = deque([start])
+    while queue:
+        current = queue.popleft()
+        next_distance = distances[current] + 1
+        for tile in world_map.neighbors(*current):
+            position = (tile.x, tile.y)
+            if tile.passable and position not in distances:
+                distances[position] = next_distance
+                queue.append(position)
+    return distances
+
+
 def _local_work_terrain(world, citizen):
     occupation = citizen.occupation.lower()
     if occupation == "forager":
@@ -68,6 +85,7 @@ def _local_target(world, citizen):
     if return_home:
         return (home.x, home.y)
 
+    distances = _reachable_distances(world.map, (citizen.x, citizen.y))
     resource = Resource.FOOD if citizen.occupation.lower() == "forager" else (
         Resource.STONE if citizen.occupation.lower() == "gatherer"
         and world.settlements[citizen.settlement_id].stock(Resource.STONE) < 1.0
@@ -90,9 +108,9 @@ def _local_target(world, citizen):
         for (x, y), deposits in world.map.resources.items():
             if deposits.get(resource, 0.0) <= 0.05 or not world.map.tile_at(x, y).passable:
                 continue
-            route = shortest_path(world.map, (citizen.x, citizen.y), (x, y))
-            if route:
-                candidates.append((len(route), (x, y) in occupied, x, y))
+            distance = distances.get((x, y))
+            if distance is not None:
+                candidates.append((distance, (x, y) in occupied, x, y))
         if candidates:
             _, _, x, y = min(candidates)
             return (x, y)
@@ -111,9 +129,9 @@ def _local_target(world, citizen):
     candidates = []
     for (x, y), tile in world.map.tiles.items():
         if tile.passable and tile.terrain in terrain_choices:
-            route = shortest_path(world.map, (citizen.x, citizen.y), (x, y))
-            if route:
-                candidates.append((len(route), (x, y) in occupied, x, y))
+            distance = distances.get((x, y))
+            if distance is not None:
+                candidates.append((distance, (x, y) in occupied, x, y))
     if not candidates:
         return (home.x, home.y)
     _, _, x, y = min(candidates)
