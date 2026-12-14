@@ -9,7 +9,7 @@ from world.life import _perform_occupation_work
 from world.models import Resource
 from world.scenario import create_origin_world
 from world.survival import find_nearest_water_bank, is_near_water
-from world.primitive import regenerate_natural_resources, run_primitive_development
+from world.primitive import _development_options, regenerate_natural_resources, run_primitive_development
 
 
 class WaterSurvivalTests(unittest.TestCase):
@@ -144,6 +144,16 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertAlmostEqual(citizen.inventory[Resource.TIMBER], 1.5)
         self.assertTrue(any(event.category == "resource_delivery" for event in events))
 
+
+    def test_storehouse_is_delayed_until_storage_pressure_is_high(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.storage_capacity = 100
+        camp.change_stock(Resource.TIMBER, 2)
+        camp.change_stock(Resource.STONE, 2)
+        self.assertNotIn("storehouse", [name for _, name in _development_options(world, camp)])
+        camp.storage_capacity = 30
+        self.assertIn("storehouse", [name for _, name in _development_options(world, camp)])
 
     def test_farming_preserves_emergency_food_reserve(self):
         world, engine = create_origin_world(seed=4)
