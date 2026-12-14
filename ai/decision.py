@@ -107,7 +107,8 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
                   skills: dict[str,float]|None=None,
                   planned_action_names: tuple[str,...]=(),
                   neural_model: NeuralActionModel|None=None,
-                  identity: IdentityProfile|None=None,\n                  forecasts: dict[str, dict[str, float]]|None=None) -> Decision:
+                  identity: IdentityProfile|None=None,
+                  forecasts: dict[str, dict[str, float]]|None=None) -> Decision:
     if not actions: raise ValueError("At least one available action is required.")
     ranked=[]
     for index,action in enumerate(actions):
