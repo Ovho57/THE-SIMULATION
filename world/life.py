@@ -224,7 +224,7 @@ def _forecast_weather_steps(season, current_weather, horizon=3):
     return results
 
 
-def _forecast_other_agent_resource_deltas(companions, current_hour, horizon=3):
+def _forecast_other_agent_resource_deltas(companions, current_hour, season, fields, horizon=3):
     """Estimate shared-stock effects from companions' own needs and occupations."""
     forecasts = []
     for depth in range(horizon):
@@ -256,8 +256,8 @@ def _forecast_other_agent_resource_deltas(companions, current_hour, horizon=3):
                     deltas["timber"] = deltas.get("timber", 0.0) - 0.1 * work_probability
                     deltas["coin"] = deltas.get("coin", 0.0) + (0.35 + skill * 0.65) * work_probability
                 elif occupation == "farmer":
-                    season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get("unknown", 0.7)
-                    deltas["grain"] = deltas.get("grain", 0.0) + 0.08 * (0.5 + skill) * work_probability
+                    season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(season, 0.7)
+                    deltas["grain"] = deltas.get("grain", 0.0) + fields * 0.08 * season_factor * (0.5 + skill) * work_probability
                 elif occupation == "weaver":
                     deltas["wool"] = deltas.get("wool", 0.0) + 0.2 * (0.5 + skill) * work_probability
                 elif occupation == "healer":
@@ -350,7 +350,7 @@ def _future_world_context(world, citizen, settlement, companions, work_available
             world.calendar.season, weather, 3
         ),
         "other_agent_resource_deltas": _forecast_other_agent_resource_deltas(
-            companions, world.calendar.hour, 3
+            companions, world.calendar.hour, world.calendar.season, settlement.fields, 3
         ),
         "social_quality": social_quality,
         "social_partner": partner_name,
