@@ -354,6 +354,7 @@ class CitizenAgent:
                                    for k,v in self.action_experience.items()},
                 "reasoning": self.forecaster.status(),
                 "future_planning": self.future_planner.status(),
+                "world_model": self.world_model.status(),
                 "memory_count":len(self.memory),
                 "memory_themes":self.memory_consolidator.status(),
                 "discovery":self.discovery.status(),
