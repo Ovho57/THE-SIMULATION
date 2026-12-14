@@ -3,6 +3,7 @@ from collections import deque
 
 from ai.models import NeedType
 from world.models import Resource, Terrain
+from world.survival import find_nearest_water_bank, is_near_water
 
 GATHERING_TERRAINS = {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
 
@@ -45,6 +46,18 @@ def _local_target(world, citizen):
     home = world.settlements[citizen.settlement_id]
     hour = world.calendar.hour
     needs = citizen.agent.needs
+
+    # Thirst overrides the work schedule: find a reachable bank before it becomes
+    # an emergency. Citizens remember their current water destination while walking.
+    if needs.satisfaction(NeedType.THIRST) < 60:
+        if citizen.activity_target is not None:
+            tx, ty = citizen.activity_target
+            if world.map.in_bounds(tx, ty) and is_near_water(world.map, tx, ty):
+                return citizen.activity_target
+        water_target = find_nearest_water_bank(world.map, (citizen.x, citizen.y))
+        if water_target is not None:
+            return water_target
+
     return_home = (
         hour < 7 or hour >= 16
         or needs.satisfaction(NeedType.FOOD) < 28
