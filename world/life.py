@@ -185,6 +185,90 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
     return task, detail, success, output
 
 
+def _future_world_context(world, citizen, settlement, companions, work_available, work_quality):
+    """Build a compact forecast from facts this citizen can currently observe."""
+    resources = {
+        resource.value: settlement.stock(resource)
+        for resource in Resource
+    }
+    resources["carried_food"] = citizen.inventory.get(Resource.FOOD, 0.0)
+    local_effects = {}
+    action_effects = {}
+    action_requirements = {}
+
+    # Eating consumes an actual available source in the same priority order
+    # used by the world action implementation.
+    if resources["carried_food"] >= 0.2:
+        action_requirements["Eat"] = {"carried_food": 0.2}
+        action_effects["Eat"] = {"carried_food": -0.2}
+    elif resources["food"] >= 0.2:
+        action_requirements["Eat"] = {"food": 0.2}
+        action_effects["Eat"] = {"food": -0.2}
+    elif resources["grain"] >= 0.2:
+        action_requirements["Eat"] = {"grain": 0.2}
+        action_effects["Eat"] = {"grain": -0.2}
+
+    occupation = citizen.occupation.lower()
+    skill = citizen.agent.development.skills.get(occupation, 0.0)
+    if work_available:
+        if occupation in {"forager", "gatherer"}:
+            resource = Resource.FOOD if occupation == "forager" else (
+                Resource.STONE if world.map.tile_at(citizen.x, citizen.y).terrain == Terrain.HILLS
+                and settlement.stock(Resource.STONE) < 1.0 else Resource.TIMBER
+            )
+            local_key = "local_" + resource.value
+            local_stock = world.map.resource_stock(citizen.x, citizen.y, resource)
+            carried = sum(citizen.inventory.values())
+            capacity = max(0.0, 4.0 - carried)
+            tool_bonus = 1.35 if resource == Resource.TIMBER and citizen.tools.get("stone_axe", 0) > 0 else 1.0
+            predicted = min(0.6 * (0.5 + skill) * tool_bonus, capacity, local_stock)
+            resources[local_key] = local_stock
+            if predicted > 0:
+                action_requirements["Work"] = {local_key: predicted}
+                action_effects["Work"] = {local_key: -predicted, "carried_food" if resource == Resource.FOOD else "carried_" + resource.value: predicted}
+        elif occupation == "blacksmith":
+            action_requirements["Work"] = {"iron": 0.2, "timber": 0.1}
+            action_effects["Work"] = {"iron": -0.2, "timber": -0.1, "coin": 0.35 + skill * 0.65}
+        elif occupation == "healer":
+            action_requirements["Work"] = {"herbs": 0.1}
+            action_effects["Work"] = {"herbs": -0.1}
+        elif occupation == "farmer":
+            season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(world.calendar.season, 0.7)
+            weather_factor = 0.5 if world.weather.lower() in {"storm", "drought", "snow"} else 1.0
+            predicted = settlement.fields * 0.08 * season_factor * weather_factor * (0.5 + skill)
+            action_effects["Work"] = {"grain": predicted}
+        elif occupation == "weaver":
+            predicted = min(0.4, settlement.stock(Resource.LIVESTOCK) * 0.08) * (0.5 + skill)
+            action_effects["Work"] = {"wool": predicted}
+        elif occupation == "herbalist":
+            tile = world.map.tile_at(citizen.x, citizen.y)
+            suitable = tile.terrain in {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
+            terrain_factor = 1.0 if suitable else 0.25
+            action_effects["Work"] = {"herbs": 0.18 * terrain_factor * (0.5 + skill)}
+
+    social_quality = 0.0
+    partner_name = None
+    if companions:
+        companion = _choose_social_companion(citizen, companions)
+        if companion is not None:
+            social_quality = _social_interaction_quality(citizen, companion)
+            partner_name = companion.agent.name
+
+    weather = world.weather.lower()
+    weather_factor = 0.65 if weather in {"storm", "drought", "snow"} else 1.0
+    return {
+        "resources": resources,
+        "action_effects": action_effects,
+        "action_requirements": action_requirements,
+        "weather": weather,
+        "season": world.calendar.season,
+        "weather_work_factor": weather_factor,
+        "social_quality": social_quality,
+        "social_partner": partner_name,
+        "local_deposits": local_effects,
+    }
+
+
 def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
     """Let each citizen choose and experience one action in the current world state."""
     from world.engine import WorldEvent
@@ -240,7 +324,10 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
                 social=True, memory_tags=("social", "interaction"), identity_tags=("community", "friendship"),
             ))
 
-        decision = agent.decide(actions)
+        world_context = _future_world_context(
+            world, citizen, settlement, companions, work_available, _work_context(world, citizen, settlement)[2]
+        )
+        decision = agent.decide(actions, world_context)
         action = decision.action
         emotional_weight = 0.0
         outcome = ""
