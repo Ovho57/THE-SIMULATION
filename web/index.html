@@ -1,7 +1,36 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17221c"><title>THE SIMULATION — The First Dawn</title><link rel="stylesheet" href="style.css"></head>
-<body><header class="top"><div class="brand"><span class="sigil">✦</span><div><b>THE SIMULATION</b><small>THE FIRST DAWN · YEAR ONE</small></div></div><div class="clock"><span id="season">SPRING</span><strong id="date">DAY 01 · 06:00</strong><i id="runstate">PAUSED</i></div><div class="controls"><button id="play">▶ RUN</button><button id="step">＋ 1 HOUR</button><button id="speed">1× SPEED</button></div></header>
-<main><section class="world-wrap"><div class="world-toolbar"><div><b>WILDERNESS MAP</b><span>RIVER VALLEY · FIRST AGE</span></div><div class="map-controls"><button id="zoomout">−</button><button id="zoomlevel">100%</button><button id="zoomin">＋</button><button id="reset">⌖ RESET</button></div></div><div id="viewport"><div id="world"><canvas id="map" width="900" height="660" aria-label="Pixel-art top-down map of the first human wilderness"></canvas></div></div><div class="map-footer"><span>WASD / ARROWS · PAN</span><span>SCROLL · ZOOM</span><span>CLICK A CITIZEN · INSPECT</span><span id="coords">15 × 11 REGION</span></div></section>
-<aside class="sidebar"><section class="panel"><div class="panel-head">OBSERVER'S DESK <span>V2.0</span></div><div id="selection" class="selection"><div class="portrait">✦</div><div><b>THE VALE OF ALDER</b><small>Select a citizen to inspect their life.</small></div></div><div id="citizen-details" class="details"><div class="muted">Two people. One camp. A world to discover.</div></div></section>
-<section class="panel"><div class="panel-head">CAMPS <span id="settlement-count">01</span></div><div id="settlements" class="settlements"></div></section>
-<section class="panel chronicle"><div class="panel-head">WORLD CHRONICLE <span>LIVE</span></div><div id="events" class="events"><p class="muted">Two people awaken beside a river in a vast, untamed land.</p></div></section></aside></main><footer>AN EXPERIMENTAL ARTIFICIAL SOCIETY · CITIZENS ARE SOFTWARE AGENTS, NOT CONSCIOUS BEINGS</footer><script src="app.js"></script></body></html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#18251c"><title>THE SIMULATION — The First Dawn</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="game-shell">
+  <header class="hud-top">
+    <div class="game-mark"><span class="mark-icon">✦</span><div><b>THE SIMULATION</b><small>THE FIRST DAWN</small></div></div>
+    <div class="world-clock"><span id="season">SPRING</span><b id="date">DAY 01 · 06:00</b><small id="runstate">PAUSED</small></div>
+    <div class="top-actions"><button id="play" class="primary">▶</button><button id="step" title="Advance one hour">＋1H</button><button id="speed">1×</button><button id="info-toggle" title="Toggle world information">☰</button></div>
+  </header>
+
+  <main class="game-main">
+    <div id="viewport" aria-label="Interactive wilderness map">
+      <div id="world"><canvas id="map" width="900" height="660" aria-label="Top-down pixel-art wilderness with a river, forest, camp and two people"></canvas></div>
+      <div class="map-caption"><span class="live-dot"></span><b>THE RIVER VALLEY</b><small>UNEXPLORED WILDERNESS</small></div>
+      <div class="zoom-tools"><button id="zoomin" aria-label="Zoom in">＋</button><button id="zoomout" aria-label="Zoom out">−</button><button id="reset" aria-label="Center map">⌖</button><small id="zoomlevel">100%</small></div>
+      <aside id="info-panel" class="info-panel">
+        <div class="info-title"><b>WORLD STATUS</b><button id="info-close" aria-label="Close panel">×</button></div>
+        <div id="selection" class="selection"><div class="portrait">✦</div><div><b>THE FIRST DAWN</b><small>Select a person to inspect them.</small></div></div>
+        <div id="citizen-details" class="details"><p>Two people. One camp. A world to discover.</p></div>
+        <div class="info-title"><b>SETTLEMENT</b><span id="settlement-count">01</span></div>
+        <div id="settlements" class="settlements"></div>
+        <div class="info-title"><b>WORLD CHRONICLE</b><span>LIVE</span></div>
+        <div id="events" class="events"><p>Two people awaken beside a river.</p></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="bottom-dock">
+    <div class="dock-group"><button class="dock-button active" id="inspect-mode"><span>⌖</span><small>INSPECT</small></button><button class="dock-button" id="people-mode"><span>♟</span><small>PEOPLE</small></button><button class="dock-button" id="chronicle-mode"><span>▤</span><small>HISTORY</small></button></div>
+    <div class="dock-center"><span class="day-label">WORLD TIME</span><b id="dock-date">DAY 01 · 06:00</b></div>
+    <div class="dock-hint">DRAG TO MOVE · PINCH / SCROLL TO ZOOM</div>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body></html>
