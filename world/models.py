@@ -183,6 +183,7 @@ class WorldCitizen:
     y: int | None = None
     destination_settlement_id: str | None = None
     travel_route: list[tuple[int, int]] = field(default_factory=list)
+    activity_target: tuple[int, int] | None = None
     gender: str = "unspecified"
 
     @property
