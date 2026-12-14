@@ -4,7 +4,7 @@ import time
 
 from world.models import Resource
 from world.persistence import load_world, save_world
-from world.scenario import create_founders_world
+from world.scenario import create_origin_world
 
 
 def run_live_preview(engine, hours: int = 24, delay: float = 0.15):
@@ -49,7 +49,7 @@ def main():
         world, engine = load_world(args.load)
         print(f"Resumed {world.name} from {args.load}")
     else:
-        world, engine = create_founders_world()
+        world, engine = create_origin_world()
         print(f"Created {world.name}")
 
     calendar = world.calendar
