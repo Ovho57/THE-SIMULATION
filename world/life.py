@@ -224,12 +224,14 @@ def _forecast_weather_steps(season, current_weather, horizon=3):
     return results
 
 
-def _forecast_other_agent_resource_deltas(companions, current_hour, season, fields, horizon=3):
+def _forecast_other_agent_resource_deltas(companions, current_hour, season, fields, settlement, horizon=3):
     """Estimate shared-stock effects from companions' own needs and occupations."""
     forecasts = []
     for depth in range(horizon):
         future_hour = (current_hour + (depth + 1) * 4) % 24
         deltas = {}
+        projected_food = settlement.stock(Resource.FOOD)
+        projected_grain = settlement.stock(Resource.GRAIN)
         for other in companions:
             needs = other.agent.needs
             food_satisfaction = needs.satisfaction(NeedType.FOOD)
@@ -239,12 +241,18 @@ def _forecast_other_agent_resource_deltas(companions, current_hour, season, fiel
             if meal_pressure > 0:
                 if other.inventory.get(Resource.FOOD, 0.0) >= 0.2:
                     pass  # Personal carried food does not compete for settlement stock.
-                elif deltas.get("food", 0.0) + 1e-9 > -0.2:
-                    if other.agent.needs.satisfaction(NeedType.FOOD) < 35:
-                        source = "food"
-                    else:
-                        source = "food"
-                    deltas[source] = deltas.get(source, 0.0) - 0.2 * meal_pressure
+                else:
+                    source = "food" if projected_food >= 0.2 else (
+                        "grain" if projected_grain >= 0.2 else None
+                    )
+                    if source == "food":
+                        amount = 0.2 * meal_pressure
+                        deltas[source] = deltas.get(source, 0.0) - amount
+                        projected_food = max(0.0, projected_food - amount)
+                    elif source == "grain":
+                        amount = 0.2 * meal_pressure
+                        deltas[source] = deltas.get(source, 0.0) - amount
+                        projected_grain = max(0.0, projected_grain - amount)
 
             if 7 <= future_hour < 16:
                 purpose = needs.satisfaction(NeedType.PURPOSE)
@@ -350,7 +358,7 @@ def _future_world_context(world, citizen, settlement, companions, work_available
             world.calendar.season, weather, 3
         ),
         "other_agent_resource_deltas": _forecast_other_agent_resource_deltas(
-            companions, world.calendar.hour, world.calendar.season, settlement.fields, 3
+            companions, world.calendar.hour, world.calendar.season, settlement.fields, settlement, 3
         ),
         "social_quality": social_quality,
         "social_partner": partner_name,
