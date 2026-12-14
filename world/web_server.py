@@ -6,6 +6,7 @@ Open: http://127.0.0.1:8765
 from __future__ import annotations
 
 import json
+import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
@@ -27,7 +28,7 @@ def _temperature(season: str, weather: str, hour: int) -> float:
         "fair": 0.0, "cloudy": -1.0, "rain": -3.0,
         "storm": -4.0, "snow": -8.0, "drought": 3.0,
     }
-    daily_cycle = 4.0 * __import__("math").cos((hour - 14) * __import__("math").pi / 12)
+    daily_cycle = 4.0 * math.cos((hour - 14) * math.pi / 12)
     return seasonal.get(season, 18.0) + weather_adjustment.get(weather.lower(), 0.0) + daily_cycle
 
 
