@@ -19,9 +19,12 @@ def action_features(action: ActionOption, needs: NeedState, personality: Persona
                     skills: dict[str, float] | None = None,
                     previous_outcome: float = 0.0) -> tuple[float, ...]:
     """Encode an available action and the citizen's current state as 33 bounded inputs."""
-    values = [needs.urgency(need) / 100.0 for need in needs.values]
+    # Keep the established 33-input checkpoint compatible. Thirst is handled by
+    # the explainable decision score until a separately versioned model is trained.
+    feature_needs = tuple(need for need in needs.values if need.value != "thirst")
+    values = [needs.urgency(need) / 100.0 for need in feature_needs]
     values.extend((action.need_relief.get(need, 0.0) + 100.0) / 200.0
-                  for need in needs.values)
+                  for need in feature_needs)
     values.extend((action.risk, action.energy_cost, 1.0 if action.social else 0.0))
     values.extend(personality.as_dict().values())
     values.extend((action.personality_affinity.get(trait, 0.0) + 1.0) / 2.0
