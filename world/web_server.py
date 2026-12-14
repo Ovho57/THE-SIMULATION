@@ -107,7 +107,7 @@ def snapshot():
         "world": world.name, "width": world.map.width,
         "height": world.map.height, "tiles": tiles,
         "settlements": settlements, "citizens": citizens, "wildlife": wildlife,
-        "year": calendar.year, "day": calendar.day, "hour": calendar.hour,
+        "year": calendar.year, "day": calendar.day, "hour": calendar.hour, "minute": calendar.minute,
         "season": calendar.season, "weather": weather,
         "weather_mode": "god" if weather_override else "natural",
         "weather_options": list(WEATHER_TYPES),
@@ -156,11 +156,11 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError("Request body must be a JSON object.")
             if path == "/api/tick":
-                hours = int(payload.get("hours", 1))
-                if not 1 <= hours <= 24:
-                    raise ValueError("Advance between 1 and 24 hours.")
+                minutes = int(payload.get("minutes", 1))
+                if not 1 <= minutes <= 60:
+                    raise ValueError("Advance between 1 and 60 minutes.")
                 with world_lock:
-                    engine.tick(hours)
+                    engine.tick(minutes=minutes)
                     body = json.dumps(snapshot())
                 self._send(200, body)
             elif path == "/api/god/weather":
