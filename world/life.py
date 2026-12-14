@@ -192,6 +192,7 @@ def _future_world_context(world, citizen, settlement, companions, work_available
         for resource in Resource
     }
     resources["carried_food"] = citizen.inventory.get(Resource.FOOD, 0.0)
+    resources["inventory_capacity_remaining"] = max(0.0, 4.0 - sum(citizen.inventory.values()))
     local_effects = {}
     action_effects = {}
     action_requirements = {}
@@ -224,8 +225,9 @@ def _future_world_context(world, citizen, settlement, companions, work_available
             predicted = min(0.6 * (0.5 + skill) * tool_bonus, capacity, local_stock)
             resources[local_key] = local_stock
             if predicted > 0:
-                action_requirements["Work"] = {local_key: predicted}
-                action_effects["Work"] = {local_key: -predicted, "carried_food" if resource == Resource.FOOD else "carried_" + resource.value: predicted}
+                action_requirements["Work"] = {local_key: predicted, "inventory_capacity_remaining": predicted}
+                carried_key = "carried_food" if resource == Resource.FOOD else "carried_" + resource.value
+                action_effects["Work"] = {local_key: -predicted, "inventory_capacity_remaining": -predicted, carried_key: predicted}
         elif occupation == "blacksmith":
             action_requirements["Work"] = {"iron": 0.2, "timber": 0.1}
             action_effects["Work"] = {"iron": -0.2, "timber": -0.1, "coin": 0.35 + skill * 0.65}
