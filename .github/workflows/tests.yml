@@ -29,3 +29,5 @@ jobs:
         run: python -m experiments.learning_evaluation --days 90 --trials 1
       - name: Evaluate First Dawn survival across seeds
         run: python -m experiments.first_dawn_evaluation --days 30 --seeds 3
+      - name: Evaluate history-dependent citizen life trajectories
+        run: python -m experiments.life_trajectory_evaluation --days 24
