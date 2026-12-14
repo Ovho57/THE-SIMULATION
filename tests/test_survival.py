@@ -131,7 +131,7 @@ class WaterSurvivalTests(unittest.TestCase):
     def test_full_storage_does_not_destroy_citizen_inventory(self):
         world, engine = create_origin_world(seed=4)
         camp = world.settlements["first_camp"]
-        camp.change_stock(Resource.FOOD, 11)
+        camp.change_stock(Resource.FOOD, 10.5)
         citizen = world.citizens["c01"]
         citizen.x, citizen.y = camp.x, camp.y
         citizen.inventory[Resource.TIMBER] = 2.0
