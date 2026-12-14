@@ -1,7 +1,7 @@
 """Pathfinding, local gathering trips, and autonomous settlement travel."""
 from collections import deque
 
-from world.models import Resource, Terrain
+from ai.models import NeedType\nfrom world.models import Resource, Terrain
 
 GATHERING_TERRAINS = {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
 
@@ -46,8 +46,8 @@ def _local_target(world, citizen):
     needs = citizen.agent.needs
     return_home = (
         hour < 7 or hour >= 16
-        or needs.satisfaction(__import__("ai.models", fromlist=["NeedType"]).NeedType.FOOD) < 28
-        or needs.satisfaction(__import__("ai.models", fromlist=["NeedType"]).NeedType.REST) < 25
+        or needs.satisfaction(NeedType.FOOD) < 28
+        or needs.satisfaction(NeedType.REST) < 25
     )
     if return_home:
         return (home.x, home.y)
