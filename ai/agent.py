@@ -134,7 +134,7 @@ class CitizenAgent:
             elif satisfaction >= 70 and existing is not None:
                 self.goals.remove(existing)
 
-    def decide(self,available_actions: list[ActionOption]) -> Decision:
+    def decide(self,available_actions: list[ActionOption], world_context: dict | None = None) -> Decision:
         """Choose among world-supplied actions using needs, goals, memory and learned outcomes."""
         self.refresh_need_goals()
         relevant_tags=set()
@@ -156,7 +156,8 @@ class CitizenAgent:
             for action in available_actions
         }
         future_scores = self.future_planner.evaluate(
-            available_actions, self.needs, self.personality, self.forecaster, self.emotions
+            available_actions, self.needs, self.personality, self.forecaster, self.emotions,
+            world_context
         )
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned,
