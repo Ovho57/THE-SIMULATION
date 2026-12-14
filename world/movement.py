@@ -144,9 +144,12 @@ def _advance_local_movement(world, citizen, world_hour):
             delivered = []
             for resource, amount in list(citizen.inventory.items()):
                 if amount > 0:
-                    settlement.change_stock(resource, amount)
-                    delivered.append(f"{amount:.2f} {resource.value}")
-                    citizen.inventory[resource] = 0.0
+                    before = settlement.stock(resource)
+                    after = settlement.change_stock(resource, amount)
+                    accepted = max(0.0, round(after - before, 3))
+                    if accepted > 0:
+                        delivered.append(f"{accepted:.2f} {resource.value}")
+                        citizen.inventory[resource] = round(amount - accepted, 3)
             if delivered:
                 return [WorldEvent(
                     world_hour, "resource_delivery",
