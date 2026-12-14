@@ -30,6 +30,15 @@ class BrowserWorldSnapshotTests(unittest.TestCase):
             self.assertGreaterEqual(citizen[need], 0)
             self.assertLessEqual(citizen[need], 100)
 
+    def test_citizen_snapshot_exposes_model_cognitive_state(self):
+        citizen = snapshot()["citizens"][0]
+        self.assertIn("mind", citizen)
+        self.assertIn("goals", citizen["mind"])
+        self.assertIn("emotions", citizen["mind"])
+        self.assertIn("memory_count", citizen["mind"])
+        self.assertIn("last_action", citizen["mind"])
+        self.assertIn("decision_reasoning", citizen["mind"])
+
 
 if __name__ == "__main__":
     unittest.main()
