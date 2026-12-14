@@ -5,6 +5,7 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 ## Cognitive systems
 
 - **Perception and needs:** citizens receive world-supplied events, update bounded state and create short-term need goals.
+- **Attention:** a bounded, goal- and need-sensitive focus system prioritises recent observations. Focus decays over simulated time and guides which matching personal memories are retrieved during decisions.
 - **Memory and consolidation:** bounded personal episodes can be grouped into explainable recurring themes.
 - **Decision-making:** available actions are scored using needs, goals, personality, emotions, memories, learned outcomes and skills.
 - **Neural action model:** each citizen owns a small 33-input, 8-hidden-unit multilayer perceptron. It predicts action outcome quality and trains online from that citizen's observed action outcomes using backpropagation and gradient descent. A bounded, private experience-replay buffer revisits up to two earlier outcomes whenever a new result arrives, reducing over-focus on the latest event. The model is deliberately small and uses only the Python standard library.
@@ -34,7 +35,7 @@ This package is the lightweight, inspectable citizen-AI foundation for THE SIMUL
 - The world engine must execute actions, advance time, supply available actions/resources and decide when citizens can interact.
 - The neural model is a narrow action-outcome learner, not a general intelligence, language model or pretrained brain. It now starts from a reproducible prototype checkpoint trained on 3,000 designed scenarios (80 epochs, 240,000 optimizer updates), then learns separately from each citizen's own observed outcomes. Each citizen receives independent mutable copies of the pretrained weights. The checkpoint is a warm start, not a substitute for real world-generated experience.
 - The neural score supplements rather than replaces the explainable decision system. Until a citizen has training examples, it does not alter action scores.
-- Emotion values and self-models are computational state, not evidence that software agents feel or are conscious.
+- Emotion values, attention focus and self-models are computational state, not evidence that software agents feel or are conscious.
 
 ## Neural model
 
