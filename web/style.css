@@ -20,3 +20,8 @@ button:active,button.active{background:#536d42;border-color:#f0d58a}
 .detail-row b{max-width:62%;text-align:right;overflow-wrap:anywhere;font-weight:600}.details .detail-row:nth-last-child(-n+6){background:rgba(231,198,111,.045)}
 
 .weather-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px 12px 13px}.weather-controls button{font-size:9px;padding:8px 5px;text-transform:uppercase;letter-spacing:.5px}.weather-controls button.selected{background:#80663b;border-color:#f0d58a;color:#fff2c5}.weather-controls .weather-natural{grid-column:1/-1;background:#334a38}
+
+/* Prominent entry point for the world overseer's controls. */
+.god-mode-btn{background:linear-gradient(135deg,#78613a,#4c5837);border-color:#e7c66f;color:#fff0bd;font-size:10px;letter-spacing:.6px;white-space:nowrap;box-shadow:0 0 0 1px #e7c66f33,0 3px 12px #0008}
+.god-mode-btn:active{background:#947443;border-color:#fff0bd}
+@media(max-width:650px){.god-mode-btn{font-size:8px;padding:8px 6px;min-width:auto!important;letter-spacing:0}}
