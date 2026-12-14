@@ -13,11 +13,11 @@ from urllib.parse import unquote
 from ai.models import NeedType
 from world.models import Resource
 from world.persistence import load_world, save_world
-from world.scenario import create_founders_world
+from world.scenario import create_origin_world
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-world, engine = create_founders_world()
+world, engine = create_origin_world()
 
 
 def snapshot():
@@ -42,6 +42,7 @@ def snapshot():
         needs = citizen.agent.needs
         citizens.append({
             "id": citizen.citizen_id, "name": citizen.agent.name,
+            "gender": citizen.gender,
             "age": citizen.agent.age, "occupation": citizen.occupation,
             "settlement": world.settlements[citizen.settlement_id].name,
             "x": citizen.x, "y": citizen.y,
