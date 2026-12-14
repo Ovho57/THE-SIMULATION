@@ -66,16 +66,18 @@ class WorldEngine:
         events = []
         day = self.world.calendar.day
         for settlement in self.world.settlements.values():
-            # Food consumption is population-based; grain is a shared store.
+            # Food consumption is population-based. Primitive worlds use gathered food;
+            # legacy scenarios continue to consume grain.
             daily_need = settlement.population * 0.1
-            available = settlement.stock(Resource.GRAIN)
+            food_resource = Resource.FOOD if settlement.stock(Resource.FOOD) > 0 or Resource.FOOD in settlement.stores else Resource.GRAIN
+            available = settlement.stock(food_resource)
             consumed = min(available, daily_need)
-            settlement.change_stock(Resource.GRAIN, -consumed)
+            settlement.change_stock(food_resource, -consumed)
             if consumed < daily_need:
                 shortage = daily_need - consumed
                 events.append(WorldEvent(
                     world_hour, "scarcity",
-                    f"{settlement.name} lacks {shortage:.1f} grain for its daily food needs.",
+                    f"{settlement.name} lacks {shortage:.1f} food for its daily needs.",
                     settlement.settlement_id,
                 ))
                 for citizen in self.world.citizens.values():
