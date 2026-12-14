@@ -68,6 +68,13 @@ class WorldMap:
             for resource, amount in deposits.items():
                 if not isinstance(resource, Resource) or amount < 0:
                     raise ValueError("Natural deposits require valid resources and non-negative amounts.")
+        for position, capacities in self.resource_capacity.items():
+            if not self.in_bounds(*position):
+                raise ValueError("Natural resource capacity must be inside the map.")
+            for resource, maximum in capacities.items():
+                current = self.resource_stock(*position, resource)
+                if not isinstance(resource, Resource) or maximum < current or maximum < 0:
+                    raise ValueError("Natural resource capacity must be valid and at least the current stock.")
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height
