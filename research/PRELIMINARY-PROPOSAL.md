@@ -229,3 +229,22 @@ Additional references:
 The preliminary desk-research and proposal cycle is complete as a scoped package. It is **not** an exhaustive systematic review of all consciousness research, does **not** establish that the candidate experiment is original, and does **not** solve or prove the possibility of artificial subjective experience.
 
 The next phase requires the researcher's review and explicit approval. No code or architecture changes are authorized by this document.
+
+
+## 17. Session 39 critical update — functional evidence and phenomenal experience
+
+A November 2026 conceptual analysis by Hecker identifies a potential functional fallacy: evidence that a mechanism associated with consciousness performs a function does not automatically establish that phenomenal experience itself performs that function. This does not settle whether experience has a causal role; it requires the project to specify whether each claim concerns access, a realizing mechanism, or phenomenal experience.
+
+MACIE (2026) provides a close comparator for multi-agent causal attribution. Its current experiments assume fully observable environments and stationary policies; the authors identify non-stationarity and partial observability as limitations and future work. A 2026 explainable-MARL survey likewise describes causal explanation, evaluation standards, and adaptability as active challenges. These findings make the proposed functional benchmark relevant but do not prove it original.
+
+A 2026 perspective on sentient AI proposes domain-specific evidence profiles and causal-mechanistic tests, while emphasizing that even strong causal evidence for a functional indicator is not proof of phenomenal consciousness. Therefore, the project should not claim originality for a general evidence framework or treat functional mechanisms as a consciousness test.
+
+The next conceptual question is: **What additional explanatory or evidential bridge, if any, is required to move from verified functional mechanisms in an artificial system to a justified claim about subjective experience?** This question requires fair comparison of functionalist, biological/substrate-dependent, and other major positions. It is not answered by this addendum.
+
+References:
+- Hecker (2026), “The functional fallacy.” https://doi.org/10.3389/fpsyg.2026.1976104
+- Weinberg (2026), “MACIE: A multi-agent causal intelligence explainer for collective behavior understanding.” https://doi.org/10.1007/s44163-026-01543-2
+- Sheng et al. (2026), “From individual decisions to team emergence.” https://doi.org/10.1007/s10462-026-11598-3
+- “Sentient AI in robots and agents: prolegomena for an evidence-based research program” (2026). https://doi.org/10.3389/fpsyg.2026.1903644
+
+This update does not establish a novel theory, solve the hard problem, or authorize implementation.
