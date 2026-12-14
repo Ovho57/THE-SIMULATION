@@ -161,6 +161,7 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
             deposits[Resource.TIMBER] = round(resource_rng.uniform(1.0, 2.4), 3)
         elif tile.terrain == Terrain.HILLS:
             deposits[Resource.FOOD] = round(resource_rng.uniform(0.25, 0.75), 3)
+            deposits[Resource.STONE] = round(resource_rng.uniform(0.6, 1.4), 3)
         elif tile.terrain == Terrain.MARSH:
             deposits[Resource.FOOD] = round(resource_rng.uniform(0.4, 1.0), 3)
         if deposits:
@@ -168,7 +169,7 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
     camp = Settlement(
         "first_camp", "First Camp", "village", 15, 11, 2,
         {Resource.FOOD: 14, Resource.TIMBER: 3, Resource.HERBS: 2},
-        market_days=(),
+        market_days=(), storage_capacity=30.0,
     )
     world.add_settlement(camp)
 
