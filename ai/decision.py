@@ -78,11 +78,11 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
         contribution = max(-9.0, min(9.0, memory_evidence))
         score += contribution
         if contribution > 0.25:
-            reasons.append("several relevant positive experiences support this action")
+            reasons.append("past experience: several relevant positive episodes support this action")
         elif contribution < -0.25:
-            reasons.append("past negative experiences make this action less attractive")
+            reasons.append("past experience: negative episodes make this action less attractive")
         else:
-            reasons.append("relevant past experiences were considered")
+            reasons.append("past experience: relevant episodes were considered")
     if action.skill_requirements:
         learned_skills = skills or {}
         for domain, required_level in action.skill_requirements.items():
