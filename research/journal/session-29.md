@@ -1,5 +1,7 @@
 # Session 29 — A controlled experiment to test the functional contribution of closed-loop regulation
 
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Preliminary research-proposal draft prepared by the assistant. It has not been reviewed by the researcher, preregistered, implemented, or tested. It is not a consciousness detector.
 
 ## 1. Narrow research question
