@@ -73,6 +73,7 @@ class FuturePlanner:
                 for action, requirements in context.get("action_requirements", {}).items()
             },
             "weather_work_factor": float(context.get("weather_work_factor", 1.0)),
+            "weather_base_factor": float(context.get("weather_base_factor", context.get("weather_work_factor", 1.0))),
             "weather_forecast": [dict(item) for item in context.get("weather_forecast", [])],
             "other_agent_resource_deltas": [dict(item) for item in context.get("other_agent_resource_deltas", [])],
         }
@@ -91,15 +92,19 @@ class FuturePlanner:
         world_value = 0.0
         for resource, delta in effects.items():
             before = next_context["resources"].get(resource, 0.0)
-            after = max(0.0, before + float(delta))
+            adjusted_delta = float(delta)
+            if name == "Work" and resource == "grain" and adjusted_delta > 0:
+                base = max(0.01, next_context["weather_base_factor"])
+                adjusted_delta *= next_context["weather_work_factor"] / base
+            after = max(0.0, before + adjusted_delta)
             next_context["resources"][resource] = after
             # Scarce resources are more valuable; spending the final reserve
             # has a larger forecast cost than using an abundant supply.
-            if delta < 0:
+            if adjusted_delta < 0:
                 scarcity = 1.0 - min(1.0, before / 10.0)
-                world_value -= min(0.12, abs(delta) * (0.025 + scarcity * 0.06))
-            elif delta > 0:
-                world_value += min(0.08, delta * 0.02)
+                world_value -= min(0.12, abs(adjusted_delta) * (0.025 + scarcity * 0.06))
+            elif adjusted_delta > 0:
+                world_value += min(0.08, adjusted_delta * 0.02)
 
         if name == "Work":
             factor = next_context["weather_work_factor"]
