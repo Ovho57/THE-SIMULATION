@@ -96,6 +96,8 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertEqual(restored_camp.farm_plots, [{"planted_day": 3, "growth": 2.5}])
         self.assertEqual(restored_world.citizens["c01"].tools, {"stone_axe": 1})
         self.assertEqual(restored_world.citizens["c01"].inventory[Resource.STONE], 0.4)
+        self.assertEqual(restored_world.map.elevations, world.map.elevations)
+        self.assertEqual(restored_world.wildlife, world.wildlife)
 
     def test_rejects_wrong_format_and_unsupported_version(self):
         with tempfile.TemporaryDirectory() as directory:
