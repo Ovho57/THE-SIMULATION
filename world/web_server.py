@@ -51,6 +51,11 @@ def snapshot():
             "population": settlement.population,
             "food": round(settlement.stock(Resource.FOOD) if Resource.FOOD in settlement.stores else settlement.stock(Resource.GRAIN), 1),
             "timber": round(settlement.stock(Resource.TIMBER), 1),
+            "stone": round(settlement.stock(Resource.STONE), 1),
+            "storage_used": round(sum(settlement.stores.values()), 1),
+            "storage_capacity": settlement.storage_capacity,
+            "buildings": dict(settlement.buildings),
+            "farm_plots": [dict(plot) for plot in settlement.farm_plots],
         })
     citizens = []
     for citizen in world.citizens.values():
@@ -69,6 +74,7 @@ def snapshot():
             "activity_target": list(citizen.activity_target) if citizen.activity_target else None,
             "inventory": {resource.value: round(amount, 2)
                           for resource, amount in citizen.inventory.items() if amount > 0},
+            "tools": dict(citizen.tools),
         })
     first_index = max(0, len(engine.events) - 35)
     events = [
