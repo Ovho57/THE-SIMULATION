@@ -2,6 +2,8 @@
 
 **Project:** THE SIMULATION  
 **Research area:** Subjective experience, selfhood, perspective, and artificial systems  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Independent research note; hypotheses are provisional  
 **Code status:** No consciousness-related code was written.
 
