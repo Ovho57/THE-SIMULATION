@@ -31,3 +31,5 @@ jobs:
         run: python -m experiments.first_dawn_evaluation --days 30 --seeds 3
       - name: Evaluate history-dependent citizen life trajectories
         run: python -m experiments.life_trajectory_evaluation --days 24
+      - name: Probe autobiographical influence in the real First Dawn lifecycle
+        run: python -m experiments.first_dawn_history_integration
