@@ -69,10 +69,6 @@ class CitizenAgentTests(unittest.TestCase):
             EmotionState(fear=2.0)
 
 
-if __name__=="__main__":
-    unittest.main()
-
-
     def test_agent_forecasts_candidates_and_learns_prediction_error(self):
         agent = CitizenAgent("C002", "Aren", 20)
         agent.needs.change(NeedType.FOOD, -50)
@@ -97,3 +93,7 @@ if __name__=="__main__":
         forecaster.learn("Gather", first["predicted_outcome"], -0.8)
         second = forecaster.forecast(action, NeedState(), Personality())
         self.assertNotEqual(first["predicted_outcome"], second["predicted_outcome"])
+
+
+if __name__=="__main__":
+    unittest.main()
