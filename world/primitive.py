@@ -25,7 +25,9 @@ def run_primitive_development(world, world_hour: int, rng) -> list:
     events = []
     for settlement in world.settlements.values():
         # Storehouses expand capacity; overflow is never silently discarded.
-        if settlement.stock(Resource.TIMBER) >= 5 and settlement.stock(Resource.STONE) >= 2:
+        if (not settlement.buildings.get("storehouse")
+                and settlement.stock(Resource.TIMBER) >= 5
+                and settlement.stock(Resource.STONE) >= 2):
             if _take(settlement, Resource.TIMBER, 5) and _take(settlement, Resource.STONE, 2):
                 settlement.buildings["storehouse"] = settlement.buildings.get("storehouse", 0) + 1
                 settlement.storage_capacity += 30
