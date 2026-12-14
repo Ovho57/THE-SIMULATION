@@ -33,15 +33,41 @@ function currentVisualPosition(id,fallback){const v=visualPositions.get(id);if(!
 function updatePanels(){if(!state)return;const c=state.citizens.find(x=>x.id===selected),sel=document.getElementById('selection'),details=document.getElementById('citizen-details');if(c){sel.innerHTML=`<div class="portrait">♟</div><div><b>${c.name}</b><small>${c.occupation.toUpperCase()} · ${c.settlement}</small></div>`;details.innerHTML=[['AGE',c.age],['LOCATION',c.x+', '+c.y],['FOOD',c.food+'%'],['THIRST',c.thirst+'%'],['SOCIAL',c.social+'%'],['REST',c.rest+'%'],['ACTIVITY',c.activity_target?'Walking to '+c.activity_target.join(', '):'At current location']].map(([a,b])=>`<div class="detail-row"><span>${a}</span><b>${b}</b></div>`).join('')}else{sel.innerHTML='<div class="portrait">✦</div><div><b>THE FIRST DAWN</b><small>Select a person to inspect them.</small></div>';details.innerHTML='<p>Two people begin with almost nothing. Watch their needs, choices, memories and skills change over time.</p>'}document.getElementById('settlements').innerHTML=state.settlements.map(s=>`<div class="settlement"><strong>${s.name}</strong><small>POPULATION ${s.population} · FOOD ${s.food} · WOOD ${s.timber}</small></div>`).join('');document.getElementById('settlement-count').textContent=String(state.settlements.length).padStart(2,'0');const date=`DAY ${String(state.day).padStart(2,'0')} · ${String(state.hour).padStart(2,'0')}:00`;document.getElementById('date').textContent=date;document.getElementById('dock-date').textContent=date;document.getElementById('season').textContent=state.season.toUpperCase()+' · '+(state.weather||'fair').toUpperCase()+' · '+(state.temperature_c??20)+'°C';document.getElementById('runstate').textContent=running?'RUNNING':'PAUSED'}
 function addEvents(items){const box=document.getElementById('events');for(const e of items){const el=document.createElement('div');el.className='event';const tm=document.createElement('time');tm.textContent=`DAY ${e.day} · ${String(e.hour).padStart(2,'0')}:00`;const tag=document.createElement('em');tag.textContent=e.category;el.append(tm,tag,document.createTextNode(' · '+e.description));box.prepend(el)}while(box.children.length>35)box.lastChild.remove()}
 async function refresh(){try{const r=await fetch('/api/state');if(!r.ok)throw Error();const next=await r.json();const now=performance.now();const previous=new Map((state?.citizens||[]).map(c=>[c.id,currentVisualPosition(c.id,c)]));state=next;for(const c of next.citizens){const from=previous.get(c.id);if(!from){visualPositions.set(c.id,{x:c.x,y:c.y});continue}if(from.x!==c.x||from.y!==c.y){visualPositions.set(c.id,{from,to:{x:c.x,y:c.y},started:now,duration:720})}}render();updatePanels();const fresh=next.events.filter(e=>e.index>=lastEventIndex);if(fresh.length){addEvents(fresh);lastEventIndex=Math.max(lastEventIndex,...fresh.map(e=>e.index+1))}}catch(e){document.getElementById('runstate').textContent='OFFLINE'}}
-async function tick(){try{const r=await fetch('/api/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:speed})});if(!r.ok)throw Error();await refresh()}catch(e){running=false;document.getElementById('runstate').textContent='OFFLINE';document.getElementById('play').textContent='▶'}}
-document.getElementById('play').onclick=()=>{running=!running;document.getElementById('play').textContent=running?'Ⅱ':'▶';updatePanels()};document.getElementById('step').onclick=tick;document.getElementById('speed').onclick=()=>{speed=speed===1?4:speed===4?12:1;document.getElementById('speed').textContent=speed+'×'};
+let tickInProgress=false;
+async function tick(){
+  if(tickInProgress)return;
+  tickInProgress=true;
+  const status=document.getElementById('runstate');
+  try{
+    const response=await fetch('/api/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:speed})});
+    if(!response.ok){let detail='HTTP '+response.status;try{const body=await response.json();detail=body.error||detail}catch(_){}throw new Error(detail)}
+    const next=await response.json();
+    const now=performance.now(),previous=new Map((state?.citizens||[]).map(c=>[c.id,currentVisualPosition(c.id,c)]));
+    state=next;
+    for(const c of next.citizens){const from=previous.get(c.id);if(!from){visualPositions.set(c.id,{x:c.x,y:c.y});continue}if(from.x!==c.x||from.y!==c.y)visualPositions.set(c.id,{from,to:{x:c.x,y:c.y},started:now,duration:720})}
+    render();updatePanels();
+    const fresh=next.events.filter(e=>e.index>=lastEventIndex);if(fresh.length){addEvents(fresh);lastEventIndex=Math.max(lastEventIndex,...fresh.map(e=>e.index+1))}
+    status.textContent=running?'RUNNING':'PAUSED';
+  }catch(error){
+    running=false;document.getElementById('play').textContent='▶';
+    status.textContent='ERROR: '+String(error.message||error).slice(0,48);
+  }finally{tickInProgress=false}
+}
+document.getElementById('play').addEventListener('click',()=>{
+  running=!running;
+  document.getElementById('play').textContent=running?'Ⅱ':'▶';
+  updatePanels();
+  if(running)tick();
+});
+document.getElementById('step').addEventListener('click',()=>tick());
+document.getElementById('speed').addEventListener('click',()=>{speed=speed===1?4:speed===4?12:1;document.getElementById('speed').textContent=speed+'×'});
 document.getElementById('zoomin').onclick=()=>{scale=Math.min(2,scale*1.2);applyTransform()};document.getElementById('zoomout').onclick=()=>{scale=Math.max(.25,scale/1.2);applyTransform()};document.getElementById('reset').onclick=fit;
 const panel=document.getElementById('info-panel');document.getElementById('info-toggle').onclick=()=>panel.classList.toggle('hidden');document.getElementById('info-close').onclick=()=>panel.classList.add('hidden');
 document.getElementById('inspect-mode').onclick=()=>{mode='inspect';document.querySelectorAll('.dock-button').forEach(b=>b.classList.remove('active'));document.getElementById('inspect-mode').classList.add('active');panel.classList.add('hidden')};
 document.getElementById('people-mode').onclick=()=>{mode='people';document.querySelectorAll('.dock-button').forEach(b=>b.classList.remove('active'));document.getElementById('people-mode').classList.add('active');panel.classList.remove('hidden');document.getElementById('selection').scrollIntoView({block:'nearest'})};
 document.getElementById('chronicle-mode').onclick=()=>{mode='chronicle';document.querySelectorAll('.dock-button').forEach(b=>b.classList.remove('active'));document.getElementById('chronicle-mode').classList.add('active');panel.classList.remove('hidden');document.getElementById('events').scrollIntoView({block:'nearest'})};
 viewport.addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY};drag={x:e.clientX-offset.x,y:e.clientY-offset.y};viewport.classList.add('dragging');viewport.setPointerCapture(e.pointerId)});viewport.addEventListener('pointermove',e=>{if(drag){offset={x:e.clientX-drag.x,y:e.clientY-drag.y};applyTransform()}});viewport.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;if(Math.abs(dx)<5&&Math.abs(dy)<5){const r=viewport.getBoundingClientRect(),x=(e.clientX-r.left-offset.x)/scale,y=(e.clientY-r.top-offset.y)/scale;const wx=x-900,wy=y-115,ix=(wx/32+wy/16)/2,iy=(wy/16-wx/32)/2;const c=state?.citizens.find(z=>Math.abs(z.x-ix)<.45&&Math.abs(z.y-iy)<.45);if(c){selected=c.id;render();updatePanels();panel.classList.remove('hidden')}}drag=null;pointerStart=null;viewport.classList.remove('dragging')});viewport.addEventListener('wheel',e=>{e.preventDefault();const old=scale;scale=Math.max(.25,Math.min(2,scale*(e.deltaY<0?1.12:.89)));const r=viewport.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;offset.x=mx-(mx-offset.x)*scale/old;offset.y=my-(my-offset.y)*scale/old;applyTransform()},{passive:false});
-window.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))offset.y+=25;else if(['ArrowDown','s','S'].includes(e.key))offset.y-=25;else if(['ArrowLeft','a','A'].includes(e.key))offset.x+=25;else if(['ArrowRight','d','D'].includes(e.key))offset.x-=25;else return;applyTransform()});window.addEventListener('resize',fit);fit();refresh();setInterval(()=>{if(running)tick()},1000);setInterval(refresh,4000);
+window.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))offset.y+=25;else if(['ArrowDown','s','S'].includes(e.key))offset.y-=25;else if(['ArrowLeft','a','A'].includes(e.key))offset.x+=25;else if(['ArrowRight','d','D'].includes(e.key))offset.x-=25;else return;applyTransform()});window.addEventListener('resize',fit);fit();refresh();setInterval(()=>{if(running&&!tickInProgress)tick()},1000);setInterval(refresh,4000);
 
 function animateCitizens(){if(state)render();requestAnimationFrame(animateCitizens)}
 requestAnimationFrame(animateCitizens);
