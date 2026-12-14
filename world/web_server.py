@@ -1,4 +1,4 @@
-"""Serve the browser pixel-art observer and a live view of the simulation.
+"""Serve the browser pixel-art observer and live simulation state.
 
 Run with: python -m world.web_server
 Open: http://127.0.0.1:8765
@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path\nimport os
+from pathlib import Path
 from urllib.parse import unquote
 
 from ai.models import NeedType
@@ -18,7 +18,6 @@ from world.scenario import create_founders_world
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 world, engine = create_founders_world()
-event_cursor = 0
 
 
 def snapshot():
@@ -30,33 +29,42 @@ def snapshot():
             tiles.append({"x": x, "y": y, "terrain": tile.terrain.value,
                           "road": tile.road, "settlement": tile.settlement_id})
     settlements = []
-    for s in world.settlements.values():
-        settlements.append({"id": s.settlement_id, "name": s.name,
-                            "kind": s.kind, "x": s.x, "y": s.y,
-                            "population": s.population,
-                            "grain": round(s.stock(Resource.GRAIN), 1),
-                            "timber": round(s.stock(Resource.TIMBER), 1)})
+    for settlement in world.settlements.values():
+        settlements.append({
+            "id": settlement.settlement_id, "name": settlement.name,
+            "kind": settlement.kind, "x": settlement.x, "y": settlement.y,
+            "population": settlement.population,
+            "grain": round(settlement.stock(Resource.GRAIN), 1),
+            "timber": round(settlement.stock(Resource.TIMBER), 1),
+        })
     citizens = []
-    for c in world.citizens.values():
-        needs = c.agent.needs
+    for citizen in world.citizens.values():
+        needs = citizen.agent.needs
         citizens.append({
-            "id": c.citizen_id, "name": c.agent.name, "age": c.agent.age,
-            "occupation": c.occupation,
-            "settlement": world.settlements[c.settlement_id].name,
-            "x": c.x, "y": c.y,
+            "id": citizen.citizen_id, "name": citizen.agent.name,
+            "age": citizen.agent.age, "occupation": citizen.occupation,
+            "settlement": world.settlements[citizen.settlement_id].name,
+            "x": citizen.x, "y": citizen.y,
             "food": round(needs.satisfaction(NeedType.FOOD)),
             "social": round(needs.satisfaction(NeedType.SOCIAL)),
             "rest": round(needs.satisfaction(NeedType.REST)),
-            "destination": c.destination_settlement_id,
+            "destination": citizen.destination_settlement_id,
         })
-    events = [{"hour": e.world_hour % 24, "day": (e.world_hour // 24) + 1,
-               "category": e.category, "description": e.description,\n               "index": len(engine.events) - len(engine.events[-35:]) + i}\n              for i, e in enumerate(engine.events[-35:])}
-              for e in engine.events[-35:]]
-    return {"world": world.name, "width": world.map.width,
-            "height": world.map.height, "tiles": tiles,
-            "settlements": settlements, "citizens": citizens,
-            "year": calendar.year, "day": calendar.day, "hour": calendar.hour,
-            "season": calendar.season, "events": events}
+    first_index = max(0, len(engine.events) - 35)
+    events = [
+        {"hour": event.world_hour % 24,
+         "day": (event.world_hour // 24) + 1,
+         "category": event.category, "description": event.description,
+         "index": first_index + index}
+        for index, event in enumerate(engine.events[first_index:])
+    ]
+    return {
+        "world": world.name, "width": world.map.width,
+        "height": world.map.height, "tiles": tiles,
+        "settlements": settlements, "citizens": citizens,
+        "year": calendar.year, "day": calendar.day, "hour": calendar.hour,
+        "season": calendar.season, "events": events,
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -79,9 +87,11 @@ class Handler(BaseHTTPRequestHandler):
         if WEB.resolve() not in target.parents or not target.is_file():
             self._send(404, "Not found", "text/plain; charset=utf-8")
             return
-        content_type = {".html": "text/html; charset=utf-8",
-                        ".css": "text/css; charset=utf-8",
-                        ".js": "text/javascript; charset=utf-8"}.get(target.suffix, "application/octet-stream")
+        content_type = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "text/javascript; charset=utf-8",
+        }.get(target.suffix, "application/octet-stream")
         self._send(200, target.read_bytes(), content_type)
 
     def do_POST(self):
@@ -97,7 +107,8 @@ class Handler(BaseHTTPRequestHandler):
                 engine.tick(hours)
                 self._send(200, json.dumps(snapshot()))
             elif path == "/api/save":
-                (ROOT / "saves").mkdir(exist_ok=True)\n                save_world(world, engine, str(ROOT / "saves" / "vale.json"))
+                (ROOT / "saves").mkdir(exist_ok=True)
+                save_world(world, engine, str(ROOT / "saves" / "vale.json"))
                 self._send(200, '{"saved":true}')
             elif path == "/api/load":
                 world, engine = load_world(str(ROOT / "saves" / "vale.json"))
