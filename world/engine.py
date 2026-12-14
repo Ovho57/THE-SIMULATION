@@ -47,10 +47,12 @@ class WorldEngine:
             if hours < 1:
                 raise ValueError("Tick must advance at least one hour.")
             total_minutes = hours * 60
+            movement_interval = 60  # Preserve hourly stepping for legacy callers.
         else:
             if minutes < 1:
                 raise ValueError("Tick must advance at least one minute.")
             total_minutes = minutes
+            movement_interval = 5
 
         new_events = []
         for _ in range(total_minutes):
@@ -73,7 +75,7 @@ class WorldEngine:
 
             # Citizens take gradual steps while Play is active. Pausing stops
             # requests to this method, so movement freezes with the world.
-            if absolute_minute % 5 == 0:
+            if absolute_minute % movement_interval == 0:
                 new_events.extend(advance_autonomous_travel(self.world, absolute_hour))
 
             if self.world.calendar.minute == 0 and absolute_hour % 4 == 0:
