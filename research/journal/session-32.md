@@ -1,5 +1,7 @@
 # Session 32 — Project Theta and the boundary of THE SIMULATION's possible contribution
 
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Assistant-prepared comparative research note. Project Theta's public repository and website were inspected. This is not an independent reproduction, code audit, or peer review of Project Theta.
 
 ## 1. Why Project Theta matters
