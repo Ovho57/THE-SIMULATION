@@ -224,9 +224,10 @@ def _forecast_weather_steps(season, current_weather, horizon=3):
     return results
 
 
-def _forecast_other_agent_resource_deltas(companions, current_hour, season, fields, settlement, horizon=3):
-    """Estimate shared-stock effects from companions' own needs and occupations."""
+def _forecast_other_agent_resource_deltas(observer, companions, current_hour, season, fields, settlement, horizon=3):
+    """Forecast companion actions using this citizen's learned causal model."""
     forecasts = []
+    model = observer.agent.world_model
     for depth in range(horizon):
         future_hour = (current_hour + (depth + 1) * 4) % 24
         deltas = {}
@@ -235,41 +236,58 @@ def _forecast_other_agent_resource_deltas(companions, current_hour, season, fiel
         for other in companions:
             needs = other.agent.needs
             food_satisfaction = needs.satisfaction(NeedType.FOOD)
+            purpose = needs.satisfaction(NeedType.PURPOSE)
             meal_pressure = max(0.0, min(0.85, (48.0 - food_satisfaction) / 48.0))
-            if future_hour in {6, 12, 18}:
-                meal_pressure = min(0.9, meal_pressure + 0.35)
-            if meal_pressure > 0:
-                if other.inventory.get(Resource.FOOD, 0.0) >= 0.2:
-                    pass  # Personal carried food does not compete for settlement stock.
-                else:
-                    source = "food" if projected_food >= 0.2 else (
-                        "grain" if projected_grain >= 0.2 else None
-                    )
-                    if source == "food":
-                        amount = 0.2 * meal_pressure
-                        deltas[source] = deltas.get(source, 0.0) - amount
-                        projected_food = max(0.0, projected_food - amount)
-                    elif source == "grain":
-                        amount = 0.2 * meal_pressure
-                        deltas[source] = deltas.get(source, 0.0) - amount
-                        projected_grain = max(0.0, projected_grain - amount)
-
-            if 7 <= future_hour < 16:
-                purpose = needs.satisfaction(NeedType.PURPOSE)
-                work_probability = max(0.05, min(0.75, (75.0 - purpose) / 100.0 + 0.2))
-                occupation = other.occupation.lower()
-                skill = other.agent.development.skills.get(occupation, 0.0)
-                if occupation == "blacksmith":
-                    deltas["iron"] = deltas.get("iron", 0.0) - 0.2 * work_probability
-                    deltas["timber"] = deltas.get("timber", 0.0) - 0.1 * work_probability
-                    deltas["coin"] = deltas.get("coin", 0.0) + (0.35 + skill * 0.65) * work_probability
-                elif occupation == "farmer":
-                    season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(season, 0.7)
-                    deltas["grain"] = deltas.get("grain", 0.0) + fields * 0.08 * season_factor * (0.5 + skill) * work_probability
-                elif occupation == "weaver":
-                    deltas["wool"] = deltas.get("wool", 0.0) + 0.2 * (0.5 + skill) * work_probability
-                elif occupation == "healer":
-                    deltas["herbs"] = deltas.get("herbs", 0.0) - 0.1 * work_probability
+            work_probability = max(0.05, min(0.75, (75.0 - purpose) / 100.0 + 0.2))
+            if future_hour >= 22 or future_hour < 6:
+                prior = {"Sleep": 0.82, "Rest": 0.18}
+            elif future_hour in {6, 12, 18}:
+                prior = {"Eat": 0.65 + meal_pressure * 0.25, "Rest": 0.35 - meal_pressure * 0.25}
+            elif 7 <= future_hour < 16:
+                prior = {"Work": work_probability, "Rest": 1.0 - work_probability}
+            elif 17 <= future_hour < 22:
+                prior = {"Socialise": 0.45, "Rest": 0.55}
+            else:
+                prior = {"Rest": 1.0}
+            probabilities = model.predict_action(other.citizen_id, other.occupation, future_hour, prior)
+            occupation = other.occupation.lower()
+            skill = other.agent.development.skills.get(occupation, 0.0)
+            fallback = {"Eat": {}, "Work": {}, "Rest": {}, "Sleep": {}, "Socialise": {}, "Drink": {}}
+            if projected_food >= 0.2:
+                fallback["Eat"] = {"food": -0.2}
+            elif projected_grain >= 0.2:
+                fallback["Eat"] = {"grain": -0.2}
+            if occupation == "blacksmith":
+                fallback["Work"] = {"iron": -0.2, "timber": -0.1, "coin": 0.35 + skill * 0.65}
+            elif occupation == "farmer":
+                season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get(season, 0.7)
+                fallback["Work"] = {"grain": fields * 0.08 * season_factor * (0.5 + skill)}
+            elif occupation == "weaver":
+                fallback["Work"] = {"wool": 0.2 * (0.5 + skill)}
+            elif occupation == "healer":
+                fallback["Work"] = {"herbs": -0.1}
+            elif occupation == "herbalist":
+                fallback["Work"] = {"herbs": 0.12 * (0.5 + skill)}
+            elif occupation == "forager":
+                fallback["Work"] = {"food": 0.25 * (0.5 + skill)}
+            elif occupation == "gatherer":
+                fallback["Work"] = {"timber": 0.25 * (0.5 + skill)}
+            for action, probability in probabilities.items():
+                if probability <= 0:
+                    continue
+                learned = model.expected_effects(occupation, action)
+                resources = set(fallback.get(action, {})) | set(learned)
+                for resource in resources:
+                    prior_effect = fallback.get(action, {}).get(resource, 0.0)
+                    learned_effect = learned.get(resource, prior_effect)
+                    confidence = model.effect_confidence(occupation, action, resource)
+                    effect = prior_effect * (1.0 - confidence) + learned_effect * confidence
+                    deltas[resource] = deltas.get(resource, 0.0) + probability * effect
+            expected_eat = probabilities.get("Eat", 0.0) * 0.2
+            if projected_food >= 0.2:
+                projected_food = max(0.0, projected_food - expected_eat)
+            else:
+                projected_grain = max(0.0, projected_grain - expected_eat)
         forecasts.append(deltas)
     return forecasts
 
@@ -359,8 +377,9 @@ def _future_world_context(world, citizen, settlement, companions, work_available
             world.calendar.season, weather, 3
         ),
         "other_agent_resource_deltas": _forecast_other_agent_resource_deltas(
-            companions, world.calendar.hour, world.calendar.season, settlement.fields, settlement, 3
+            citizen, companions, world.calendar.hour, world.calendar.season, settlement.fields, settlement, 3
         ),
+        "world_model_status": citizen.agent.world_model.status(),
         "social_quality": social_quality,
         "social_partner": partner_name,
         "local_deposits": local_effects,
@@ -427,6 +446,9 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
         )
         decision = agent.decide(actions, world_context)
         action = decision.action
+        resource_stocks_before = {
+            resource.value: settlement.stock(resource) for resource in Resource
+        }
         emotional_weight = 0.0
         outcome = ""
         if action.name in {"Rest", "Sleep"}:
@@ -487,6 +509,16 @@ def run_citizen_life_cycle(world, world_hour: int) -> list[WorldEvent]:
             action.name, outcome, world_hour, emotional_weight,
             tags=("world_action", action.name.lower(), citizen.occupation),
         )
+        observed_resource_deltas = {
+            resource.value: round(settlement.stock(resource) - resource_stocks_before[resource.value], 4)
+            for resource in Resource
+            if abs(settlement.stock(resource) - resource_stocks_before[resource.value]) > 1e-9
+        }
+        for observer in companions:
+            observer.agent.world_model.observe_action(
+                citizen.citizen_id, citizen.occupation, hour, action.name,
+                observed_resource_deltas,
+            )
         events.append(WorldEvent(
             world_hour, "citizen_action",
             f"{agent.name} chose to {action.name.lower()}: {outcome}.",
