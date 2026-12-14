@@ -257,3 +257,22 @@ persistence:
 The console preview remains available with `python -m world.demo`. On Android
 Termux without a configured graphical desktop, use the console preview; the
 Pygame window requires a working graphical display.
+
+
+## Browser-based pixel world viewer (v1)
+
+THE SIMULATION includes a browser observer with a top-down pixel-art map,
+settlements, citizen sprites, a live world clock, settlement stores and a
+chronicle. Pan by dragging or using WASD/arrow keys; zoom with the mouse wheel
+or the zoom controls; click a citizen to inspect their current status.
+
+Start the Python simulation server from the repository root:
+
+```bash
+python -m world.web_server
+```
+
+Then open **http://127.0.0.1:8765** in a browser on the same device. The
+browser controls the actual Python world engine through a small local API;
+Run, Pause, speed and one-hour stepping all advance the same simulation state.
+The server is local and intended for personal testing, not public deployment.
