@@ -1,3 +1,5 @@
+> **Editorial note (14 December 2026):** This guide belongs to a research batch compiled on this date. Numbered sessions indicate topic order, not separate historical dates. The repository does not currently contain verifiable records establishing a 2025 start, so no earlier dates are being assigned retrospectively. See [the journal guide](journal/README.md) for the chronology and provenance rules.
+
 # THE SIMULATION — Consciousness Research Guide
 
 This folder records the research foundation for THE SIMULATION. The project investigates whether artificial systems could ever have subjective experience. It does not assume that current AI systems are conscious, and it does not assume that artificial consciousness is impossible.
