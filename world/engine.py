@@ -12,6 +12,7 @@ from ai.language import Intent, MeaningFrame
 from world.economy import clear_market
 from world.governance import run_governance
 from world.primitive import regenerate_natural_resources, run_primitive_development
+from world.wildlife import advance_wildlife
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,8 @@ class WorldEngine:
                 new_events.extend(run_citizen_life_cycle(self.world, absolute_hour))
                 new_events.extend(run_primitive_development(self.world, absolute_hour, self.random))
                 new_events.extend(self._social_encounters(absolute_hour))
+                for description in advance_wildlife(self.world, absolute_hour, self.random):
+                    new_events.append(WorldEvent(absolute_hour, "wildlife", description))
             if self.world.calendar.year != self._last_year:
                 new_events.append(WorldEvent(
                     absolute_hour, "calendar",
