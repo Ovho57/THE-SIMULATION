@@ -103,7 +103,7 @@ def _craft_gatherer_tools(world, settlement, world_hour):
     gatherers = [
         citizen for citizen in world.citizens.values()
         if citizen.settlement_id == settlement.settlement_id
-        and citizen.occupation.lower() in {"gatherer", "forager"}
+        and citizen.occupation.lower() == "gatherer"
         and citizen.tools.get("stone_axe", 0) == 0
     ]
     if not gatherers:
