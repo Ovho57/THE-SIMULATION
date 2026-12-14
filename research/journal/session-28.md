@@ -1,5 +1,7 @@
 # Session 28 — Does Recursive Embodied Closure make predictions that competing theories do not?
 
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Assistant-prepared literature comparison. Not yet reviewed or endorsed by the researcher. No experiment has been run.
 
 ## Research question
