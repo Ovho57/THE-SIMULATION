@@ -73,8 +73,12 @@ def _build_project(world, settlement, project, world_hour):
         if not (_take(settlement, Resource.FOOD, 3)
                 and _take(settlement, Resource.TIMBER, 1)):
             return None
+        absolute_day = (world.calendar.year - 1) * world.calendar.days_per_year + world.calendar.day
         settlement.farm_plots.append({
-            "planted_day": world.calendar.day, "growth": 0, "last_growth_day": world.calendar.day,
+            "planted_day": world.calendar.day,
+            "planted_absolute_day": absolute_day,
+            "growth": 0,
+            "last_growth_absolute_day": absolute_day,
         })
         settlement.fields = max(1, settlement.fields)
         return WorldEvent(
@@ -162,12 +166,15 @@ def run_primitive_development(world, world_hour: int, rng) -> list:
             events.append(tool_event)
 
         # Crops grow once per full day after planting, never on their planting day.
+        absolute_day = (world.calendar.year - 1) * world.calendar.days_per_year + world.calendar.day
         for plot in settlement.farm_plots:
-            last_growth_day = plot.get("last_growth_day", plot.get("planted_day", world.calendar.day))
-            if world.calendar.day > last_growth_day:
+            # Older saves without absolute-day metadata begin accruing growth
+            # from the day they are first loaded under this version.
+            last_growth_day = plot.setdefault("last_growth_absolute_day", absolute_day)
+            if absolute_day > last_growth_day:
                 weather_factor = 0.5 if world.weather in {"storm", "drought", "snow"} else 1.0
                 plot["growth"] = min(5, plot.get("growth", 0) + weather_factor)
-                plot["last_growth_day"] = world.calendar.day
+                plot["last_growth_absolute_day"] = absolute_day
             if plot.get("growth", 0) >= 5:
                 if "harvest_remaining" not in plot:
                     plot["harvest_remaining"] = 5.0 if world.weather != "drought" else 2.5
@@ -186,5 +193,6 @@ def run_primitive_development(world, world_hour: int, rng) -> list:
                     plot["growth"] = 0
                     plot.pop("harvest_remaining", None)
                     plot["planted_day"] = world.calendar.day
-                    plot["last_growth_day"] = world.calendar.day
+                    plot["planted_absolute_day"] = absolute_day
+                    plot["last_growth_absolute_day"] = absolute_day
     return events
