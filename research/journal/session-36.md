@@ -1,7 +1,9 @@
 # Session 36 — The central evidence problem: calibration and cross-substrate transfer
 
-**Date:** 14 December 2026  
+**Date:** Original session date not recorded  
 **Project:** THE SIMULATION  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Research synthesis. No code or architecture changes.
 
 ## 1. Central question
