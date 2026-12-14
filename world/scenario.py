@@ -4,13 +4,13 @@ from ai.models import Personality
 from ai.identity import CitizenBiography, IdentityProfile
 from world.engine import WorldEngine
 from world.models import (
-    MapTile, MedievalWorld, Resource, Settlement, Terrain,
+    MapTile, MedievalWorld, NobleHouse, Resource, Settlement, Terrain,
     WorldCalendar, WorldCitizen, WorldMap,
 )
 
 
 def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEngine]:
-    """Create the legacy Vale of Alder scenario for historical tests."""
+    """Create the first playable region: the Vale of Alder, year 1."""
     width, height = 15, 11
     tiles = {}
     for y in range(height):
@@ -33,6 +33,7 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
         "The Vale of Alder", world_map,
         WorldCalendar(year=1, day=1, hour=6, season="spring"),
     )
+
     settlements = (
         Settlement("alderkeep", "Alderkeep", "capital", 6, 4, 18,
                    {Resource.GRAIN: 35, Resource.TIMBER: 22,
@@ -47,6 +48,8 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
     )
     for settlement in settlements:
         world.add_settlement(settlement)
+
+    # Mark a simple trade road between the three settlements.
     road_points = [(6, 5), (5, 6), (4, 6), (3, 6), (7, 4), (8, 4),
                    (9, 4), (10, 5), (11, 5)]
     for x, y in road_points:
@@ -54,6 +57,16 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
         world.map.tiles[(x, y)] = MapTile(
             x, y, tile.terrain, tile.passable, tile.settlement_id, True
         )
+
+    world.add_house(NobleHouse(
+        "house_ashford", "House Ashford", "By root and river",
+        "alderkeep", treasury=180, influence=.78, loyalty=.72,
+    ))
+    world.add_house(NobleHouse(
+        "house_mere", "House Mere", "The marsh remembers",
+        "willowmere", treasury=45, influence=.42, loyalty=.61,
+    ))
+
     founders = (
         ("c01", "Edric Vale", 34, "steward", "alderkeep", "household_1",
          Personality(diligence=.8, caution=.65, ambition=.6)),
@@ -73,8 +86,37 @@ def create_founders_world(seed: int | None = None) -> tuple[MedievalWorld, World
          Personality(openness=.85, diligence=.75, patience=.65)),
     )
     for citizen_id, name, age, occupation, settlement_id, household, personality in founders:
-        agent = CitizenAgent(citizen_id, name, age, personality=personality)
+        biographies = {
+            "c01": ("Alderkeep", ("Mara Vale",), "Learned household responsibility and careful administration."),
+            "c02": ("Alderkeep", ("Edric Vale",), "Grew up valuing care, patience and the health of neighbours."),
+            "c03": ("Thornford", ("Ellyn Reed",), "Raised around metalwork, tools and practical craft."),
+            "c04": ("Thornford", ("Tomas Reed",), "Raised among herb gatherers and local healers."),
+            "c05": ("Willowmere", ("Sella Fen",), "Learned the rhythms of fields, seasons and shared labour."),
+            "c06": ("Willowmere", ("Bram Fen",), "Learned weaving, cooperation and household craft."),
+            "c07": ("Alderkeep", ("Nerys Pike",), "Spent youth exploring roads and observing distant places."),
+            "c08": ("Alderkeep", ("Rowan Pike",), "Grew up preserving records and seeking reliable knowledge."),
+        }
+        profiles = {
+            "c01": ({"stewardship": .9, "order": .8}, {"stewardship": .25, "community": .1}),
+            "c02": ({"care": .95, "community": .8}, {"care": .3, "friendship": .2}),
+            "c03": ({"craft": .9, "work": .7}, {"craft": .3, "work": .15}),
+            "c04": ({"care": .75, "knowledge": .8}, {"care": .2, "knowledge": .25}),
+            "c05": ({"cultivation": .95, "survival": .7}, {"cultivation": .3, "work": .1}),
+            "c06": ({"community": .85, "craft": .8}, {"community": .2, "craft": .25}),
+            "c07": ({"exploration": .9, "knowledge": .75}, {"exploration": .3, "knowledge": .2}),
+            "c08": ({"knowledge": .95, "order": .7}, {"knowledge": .3, "stewardship": .1}),
+        }
+        birthplace, family, upbringing = biographies[citizen_id]
+        values, preferences = profiles[citizen_id]
+        identity = IdentityProfile(
+            biography=CitizenBiography(birthplace, family, upbringing),
+            values=values, preferences=preferences, interests=set(preferences),
+        )
+        agent = CitizenAgent(citizen_id, name, age, personality=personality, identity=identity)
         world.add_citizen(WorldCitizen(agent, settlement_id, occupation, household))
+    world.chronicles.append(
+        "The first spring of Year 1 dawns in the Vale of Alder."
+    )
     return world, WorldEngine(world, seed=seed)
 
 
