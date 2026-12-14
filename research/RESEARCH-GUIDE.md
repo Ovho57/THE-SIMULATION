@@ -1,24 +1,32 @@
 # THE SIMULATION — Consciousness Research Guide
 
-This folder records the research foundation for THE SIMULATION. The project is investigating whether artificial systems could ever have subjective experience. It does not assume that current AI systems are conscious, and it does not assume that artificial consciousness is impossible.
+This folder records the research foundation for THE SIMULATION. The project investigates whether artificial systems could ever have subjective experience. It does not assume that current AI systems are conscious, and it does not assume that artificial consciousness is impossible.
 
-## Research position
+## Research question
 
-The central question is **subjective experience**: whether there is something it is like to be a system.
+**Can an artificial system genuinely have subjective experience, or can it only imitate the appearance of experience?**
+
+The central term is **subjective experience**: whether there is something it is like to be a system.
 
 Intelligence, language, memory, perception, attention, self-models, emotional expression, and self-reports are not individually proof of subjective experience.
 
 There is no universally accepted test that conclusively determines whether an artificial system is conscious.
 
+## Current provisional answer
+
+**We do not currently know.** Science has not established that any existing artificial system has subjective experience. Science has also not proved that artificial subjective experience is impossible in principle.
+
+This is the most defensible answer based on the evidence reviewed so far. See [PROVISIONAL-CONCLUSION.md](PROVISIONAL-CONCLUSION.md).
+
 ## Research standard
 
-We use an advanced research standard while explaining ideas in accessible language:
 - Use peer-reviewed research and reputable scientific sources where possible.
 - Distinguish established findings, hypotheses, and speculation.
 - Compare competing theories fairly.
 - Identify uncertainty and possible alternative explanations.
 - Do not claim that a simulation or architecture proves consciousness.
 - Prefer experiments that can challenge a hypothesis, not only support it.
+- Do not invent the researcher's answers or conclusions.
 
 ## Completed and prepared lessons
 
@@ -38,46 +46,45 @@ We use an advanced research standard while explaining ideas in accessible langua
 | 12 | Does consciousness depend on the physical substrate? | [session-12.md](journal/session-12.md) |
 | 13 | Agency, embodiment, and interaction with the world | [session-13.md](journal/session-13.md) |
 | 14 | From a big question to a testable research hypothesis | [session-14.md](journal/session-14.md) |
+| 15 | What current science says about AI consciousness | [session-15.md](journal/session-15.md) |
+| 16 | Why subjective experience is difficult to test | [session-16.md](journal/session-16.md) |
+| 17 | How to distinguish competing explanations | [session-17.md](journal/session-17.md) |
 
-Sessions 03–14 are prepared lesson notes. Their review questions are intentionally unanswered until the researcher responds. Sessions 01–02 were studied in conversation.
+Sessions 03–17 are prepared lesson notes; review questions await the researcher's responses. Sessions 01–02 were studied in conversation. The provisional conclusion is a synthesis, not a claim that the researcher has personally completed every lesson.
 
 ## Research programme
 
 ### Phase A — Foundations and neuroscience
-1. Review Sessions 01–14 and correct misunderstandings.
-2. Study perception across the senses and multisensory integration.
-3. Study attention, memory, metacognition, and self-representation.
-4. Study sleep, wakefulness, and other states of consciousness.
-5. Study emotion, motivation, and interoception.
-6. Understand neural correlates, brain networks, and causal methods.
+1. Review Sessions 01–10 and correct misunderstandings.
+2. Study perception, attention, memory, self-representation, sleep, emotion, and interoception.
+3. Understand neural correlates, brain networks, and causal methods.
 
 ### Phase B — Compare theories in depth
-7. Examine Global Neuronal Workspace Theory (GNWT) in detail.
-8. Examine Integrated Information Theory (IIT), including criticisms and testability.
-9. Examine Recurrent Processing Theory (RPT) and Higher-Order Theories (HOT).
-10. Examine Predictive Processing and clarify what it does and does not claim.
-11. Compare the theories' predictions and identify experiments that could distinguish them.
-12. Review recent adversarial collaborations and what their results do—and do not—show.
+4. Examine Global Neuronal Workspace Theory (GNWT).
+5. Examine Integrated Information Theory (IIT), including criticisms and testability.
+6. Examine Recurrent Processing Theory (RPT) and Higher-Order Theories (HOT).
+7. Examine Predictive Processing and clarify what it does and does not claim.
+8. Compare predictions and review adversarial tests.
 
 ### Phase C — Artificial systems
-13. Review current AI capabilities and their limits.
-14. Study theory-derived indicators and their limitations.
-15. Examine computational functionalism, substrate flexibility, and biological views.
-16. Study self-models, memory, attention, recurrent processing, agency, embodiment, and agent architectures.
-17. Separate cognitive performance from evidence that could bear on subjective experience.
+9. Review current AI capabilities and their limits.
+10. Study theory-derived indicators and their limitations.
+11. Examine computational functionalism, substrate flexibility, and biological views.
+12. Study self-models, memory, attention, recurrence, agency, embodiment, and agent architectures.
+13. Separate cognitive performance from evidence that could bear on subjective experience.
 
-### Phase D — Form a testable research programme
-18. Choose a research question only after reviewing the foundations.
-19. Write a hypothesis with clear operational definitions.
-20. Specify observations that would support it and observations that would weaken it.
-21. Design simple experiments and baseline controls.
-22. Build lightweight models only after the research design is clear.
-23. Compare models, record limitations, and publish negative as well as positive results.
+### Phase D — Research proposal
+14. Choose a narrow question after reviewing the foundations.
+15. Write competing hypotheses with operational definitions.
+16. Specify results that would support or weaken each explanation.
+17. Design controls and baseline comparisons.
+18. Build lightweight models only after the research design is clear.
+19. Compare models, record limitations, and publish negative as well as positive results.
 
 ## Research vocabulary
 
 - **Phenomenal consciousness:** subjective, first-person experience.
-- **Access consciousness:** information being available for reasoning, decision-making, and report.
+- **Access consciousness:** information available for reasoning, decision-making, and report.
 - **Attention:** selection and prioritisation of information.
 - **Working memory:** information temporarily available for an ongoing task.
 - **Metacognition:** monitoring or evaluating one's own cognitive processes.
@@ -86,6 +93,8 @@ Sessions 03–14 are prepared lesson notes. Their review questions are intention
 - **Neural correlate of consciousness:** brain activity associated with a conscious experience.
 - **Perturbation:** a controlled change used to test how a system responds.
 - **Indicator property:** a feature derived from a theory that may count as evidence for or against a consciousness hypothesis.
+- **Calibration:** determining how reliably a measure corresponds to a known outcome.
+- **Substrate transfer:** assuming an indicator established in one physical kind of system applies to another.
 - **Substrate:** the physical material or system implementing a process.
 - **Computational functionalism:** the view that the right kind of information processing is sufficient for consciousness, regardless of physical substrate.
 - **Operational definition:** a precise explanation of how a concept will be measured in an experiment.
@@ -93,12 +102,12 @@ Sessions 03–14 are prepared lesson notes. Their review questions are intention
 
 ## Journal policy
 
-Journal entries are written in first person, but they must accurately distinguish:
+Journal entries are written in first person, but must accurately distinguish:
 - what was taught or read;
 - what the researcher personally answered;
 - what remains unanswered.
 
-Never invent the researcher's personal conclusions or claim that an unanswered exercise was completed. Prepared lesson notes are not evidence that the researcher has completed or mastered those lessons.
+Prepared lesson notes are not evidence that the researcher has completed or mastered those lessons.
 
 ## Important source starting points
 
@@ -106,16 +115,16 @@ Never invent the researcher's personal conclusions or claim that an unanswered e
 - Cowan et al. (2024), “The Relation Between Attention and Memory,” *Annual Review of Psychology*: https://doi.org/10.1146/annurev-psych-040723-012736
 - Senkowski & Engel (2024), “Multi-timescale neural dynamics for multisensory integration,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/s41583-024-00845-7
 - Tononi, Boly & Cirelli (2024), “Consciousness and sleep,” *Neuron*: https://doi.org/10.1016/j.neuron.2024.04.011
-- Greenwood & Garfinkel (2025), “Interoceptive Mechanisms and Emotional Processing,” *Annual Review of Psychology*: https://doi.org/10.1146/annurev-psych-020924-125202
 - Kronemer, Bandettini & Gonzalez-Castillo (2025), “Sleuthing subjectivity,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/s41583-025-00934-1
-- Cogitate Consortium (2025), “Adversarial testing of global neuronal workspace and integrated information theories of consciousness,” *Nature*: https://www.nature.com/articles/s41586-025-08888-1
+- Cogitate Consortium (2025), “Adversarial testing of global neuronal workspace and integrated information theories of consciousness,” *Nature*: https://doi.org/10.1038/s41586-025-08888-1
 - Butlin et al. (2023), “Consciousness in Artificial Intelligence: Insights from the Science of Consciousness”: https://arxiv.org/abs/2308.08708
-- Butlin et al. (2026), “Identifying indicators of consciousness in AI systems,” *Trends in Cognitive Sciences*, 30(6), 488–501: https://doi.org/10.1016/j.tics.2025.10.011
-- Dung & Kersten (2024), “Implementing artificial consciousness,” *Mind & Language*: https://doi.org/10.1111/mila.12532
-- Thagard (2022), “Energy Requirements Undermine Substrate Independence and Mind-Body Functionalism,” *Philosophy of Science*: https://doi.org/10.1017/psa.2021.15
+- Butlin et al. (2026), “Identifying indicators of consciousness in AI systems,” *Trends in Cognitive Sciences*: https://doi.org/10.1016/j.tics.2025.10.011
+- “Calibration and transfer in indicator-based assessments of artificial consciousness,” *Neuroscience of Consciousness* (2026): https://doi.org/10.1093/nc/niag061
+- Milinkovic & Aru (2026), “On biological and artificial consciousness: A case for biological computationalism,” *Neuroscience & Biobehavioral Reviews*: https://doi.org/10.1016/j.neubiorev.2025.106524
+- “Three reasons why AI is not conscious and perhaps never will be,” *Nature* (2026): https://doi.org/10.1038/d41586-026-03313-7
 
 ## Current status
 
-Fourteen sessions have lesson documentation. Sessions 01–02 were studied in conversation; Sessions 03–14 are prepared for review. The next step is to work through the prepared lessons, answer their questions, and refine the research understanding.
+Seventeen lesson documents have been prepared. Sessions 01–02 were studied in conversation; Sessions 03–17 await review. The project now has an explicit provisional answer and a research stopping rule: after theory comparison, prepare a narrow, testable proposal rather than adding lessons indefinitely.
 
-No new simulation architecture or code should be implemented until the research phase is reviewed and the researcher explicitly chooses to proceed.
+No new simulation architecture or code should be implemented until the researcher reviews the research and explicitly chooses to proceed.
