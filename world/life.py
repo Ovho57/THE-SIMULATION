@@ -102,7 +102,7 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
             and settlement.stock(Resource.STONE) < 1.0 else Resource.TIMBER
         )
         capacity = max(0.0, 4.0 - sum(citizen.inventory.values()))
-        tool_bonus = 1.35 if citizen.tools.get("stone_axe", 0) > 0 else 1.0
+        tool_bonus = 1.35 if resource == Resource.TIMBER and citizen.tools.get("stone_axe", 0) > 0 else 1.0
         output = min(0.6 * (0.5 + skill) * tool_bonus, capacity,
                      world.map.resource_stock(citizen.x, citizen.y, resource))
         world.map.change_resource(citizen.x, citizen.y, resource, -output)
