@@ -29,7 +29,7 @@ def _run(condition: str, seed: int = 17) -> dict:
         ena.identity.record_event(LifeEvent(
             description=f"A formative {condition} community experience.",
             tags=("community",),
-            world_time=world.calendar.absolute_hour - 24,
+            world_time=max(0, world.calendar.absolute_hour - 24),
             valence=valence,
             importance=0.9,
         ))
