@@ -43,6 +43,16 @@ Open **http://127.0.0.1:8765** in the browser on the same device. The browser co
 python -m unittest discover -s tests -v
 ```
 
+## Personal-history trajectory experiment
+
+Run a controlled 24-day comparison of citizens with positive social, adverse social and neutral formative histories:
+
+```bash
+python -m experiments.life_trajectory_evaluation --days 24
+```
+
+The experiment holds personality, needs and available actions constant, then compares decisions with personal history enabled against a history-ablated control. It reports distinct action paths and the fraction of decisions changed by personal history. This is a small, controlled decision experiment, not evidence of realistic human social development or subjective experience. It is also run in continuous integration.
+
 ## Design principles
 
 - World rules own geography, resources, time and events.
