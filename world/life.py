@@ -354,6 +354,7 @@ def _future_world_context(world, citizen, settlement, companions, work_available
         "weather": weather,
         "season": world.calendar.season,
         "weather_work_factor": weather_factor,
+        "weather_base_factor": weather_factor,
         "weather_forecast": _forecast_weather_steps(
             world.calendar.season, weather, 3
         ),
