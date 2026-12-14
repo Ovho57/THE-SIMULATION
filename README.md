@@ -276,3 +276,8 @@ Then open **http://127.0.0.1:8765** in a browser on the same device. The
 browser controls the actual Python world engine through a small local API;
 Run, Pause, speed and one-hour stepping all advance the same simulation state.
 The server is local and intended for personal testing, not public deployment.
+
+
+## Origin scenario v2
+
+The default playable scenario begins with exactly two citizens: Edric Vale (male) and Mara Vale (female). They begin in Alderkeep; Willowmere and Thornford are uninhabited locations in the region. The earlier eight-founder scenario remains available through `create_founders_world()` for legacy tests and experiments.
