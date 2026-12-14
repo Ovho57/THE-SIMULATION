@@ -141,5 +141,17 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertTrue(any(event.category == "resource_delivery" for event in events))
 
 
+    def test_ripe_crop_is_not_lost_when_storage_is_full(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.FOOD, 11)
+        camp.farm_plots.append({"planted_day": 1, "growth": 5})
+        before = camp.stock(Resource.FOOD)
+        events = run_primitive_development(world, 48, random.Random(4))
+        self.assertEqual(camp.stock(Resource.FOOD), before)
+        self.assertEqual(camp.farm_plots[0]["growth"], 5)
+        self.assertFalse(any(event.category == "harvest" for event in events))
+
+
 if __name__ == "__main__":
     unittest.main()
