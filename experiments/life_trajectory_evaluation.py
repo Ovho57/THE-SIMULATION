@@ -1,9 +1,10 @@
 """Paired evaluation of history-dependent citizen life trajectories.
 
-This is a controlled decision experiment, not a full-world simulation or a
-consciousness test. Citizens share personality, needs and available actions;
-only their formative histories differ. A matched ablation removes identity
-history from scoring to test whether observed divergence depends on it.
+The paired control preserves accumulated preferences, values and interests
+while removing episodic recall. This isolates the additional contribution of
+retrievable autobiographical episodes more cleanly than removing the entire
+identity profile. This is a controlled decision experiment, not a full-world
+simulation or a consciousness test.
 """
 from __future__ import annotations
 
@@ -27,6 +28,9 @@ CRAFT_ACTION = ActionOption(
     identity_tags=("craft", "independence"),
 )
 ACTIONS = (SOCIAL_ACTION, CRAFT_ACTION)
+PERSONALITY = Personality(sociability=0.0)
+NEEDS = NeedState()
+EMOTIONS = EmotionState()
 
 
 @dataclass
@@ -75,20 +79,44 @@ def _seed_identity(kind: str) -> IdentityProfile:
     return identity
 
 
-def _choose(identity: IdentityProfile | None, world_time: int) -> str:
-    """Choose from the same menu using identical non-history state."""
+def _copy_without_episodes(identity: IdentityProfile) -> IdentityProfile:
+    """Copy accumulated identity summaries but remove episodic records."""
+    return IdentityProfile(
+        biography=identity.biography,
+        values=dict(identity.values),
+        preferences=dict(identity.preferences),
+        interests=set(identity.interests),
+        history=[],
+        history_limit=identity.history_limit,
+        current_world_time=identity.current_world_time,
+    )
+
+
+def _choose(identity: IdentityProfile, include_episodes: bool) -> str:
+    """Choose from the same action menu and non-history state."""
+    scoring_identity = identity if include_episodes else _copy_without_episodes(identity)
     scored = []
     for index, action in enumerate(ACTIONS):
         score, _ = score_action(
-            action,
-            NeedState(),
-            Personality(sociability=0.0),
-            (),
-            EmotionState(),
-            identity=identity,
+            action, NEEDS, PERSONALITY, (), EMOTIONS,
+            identity=scoring_identity,
         )
         scored.append((score, -index, action.name))
     return max(scored)[2]
+
+
+def _run_branch(identity: IdentityProfile, days: int,
+                include_episodes: bool) -> list[str]:
+    actions_taken = []
+    for day in range(9, 9 + days):
+        action_name = _choose(identity, include_episodes)
+        actions_taken.append(action_name)
+        chosen = next(action for action in ACTIONS if action.name == action_name)
+        identity.record_event(LifeEvent(
+            f"Completed {action_name.lower()} during the shared trial",
+            chosen.identity_tags, day, 0.05, 0.35,
+        ))
+    return actions_taken
 
 
 def run_evaluation(days: int = 24) -> dict:
@@ -96,72 +124,59 @@ def run_evaluation(days: int = 24) -> dict:
         raise ValueError("days must be between 1 and 365")
 
     conditions = ("social", "solitary", "neutral")
-    personalized = {
-        kind: CitizenTrial(kind, _seed_identity(kind), [])
-        for kind in conditions
-    }
-    ablated = {kind: [] for kind in conditions}
+    results = {}
+    changed_decisions = 0
+    compared_decisions = 0
 
-    for day in range(9, 9 + days):
-        for kind, trial in personalized.items():
-            action_name = _choose(trial.identity, day)
-            trial.actions.append(action_name)
-            chosen = next(action for action in ACTIONS if action.name == action_name)
-            # Matched, mild positive outcome for either available activity.
-            # This prevents the experiment from hard-coding a group-specific
-            # reward after choices have been made.
-            trial.identity.record_event(LifeEvent(
-                f"Completed {action_name.lower()} during the shared trial",
-                chosen.identity_tags,
-                day,
-                0.05,
-                0.35,
-            ))
-            # History ablation: retain the same current state and action menu,
-            # but remove personal history from the action scorer.
-            ablated[kind].append(_choose(None, day))
+    for kind in conditions:
+        starting_identity = _seed_identity(kind)
+        full_identity = _copy_without_episodes(starting_identity)
+        full_identity.history = list(starting_identity.history)
+        ablated_identity = _copy_without_episodes(starting_identity)
 
-    sequences = {kind: trial.actions for kind, trial in personalized.items()}
-    baseline = sequences["neutral"]
-    affected = sum(
-        sequences[kind][index] != baseline[index]
-        for kind in ("social", "solitary")
-        for index in range(days)
-    )
-    total_comparisons = 2 * days
-    distinct_paths = len({tuple(path) for path in sequences.values()})
-    ablated_paths = len({tuple(path) for path in ablated.values()})
+        full_actions = _run_branch(full_identity, days, True)
+        ablated_actions = _run_branch(ablated_identity, days, False)
+        changed = sum(a != b for a, b in zip(full_actions, ablated_actions))
+        changed_decisions += changed
+        compared_decisions += days
+
+        results[kind] = {
+            "actions": full_actions,
+            "ablated_actions": ablated_actions,
+            "social_choices": full_actions.count("Visit community"),
+            "craft_choices": full_actions.count("Practise craft"),
+            "decisions_changed_by_episode_recall": changed,
+            "final_preferences": {
+                tag: round(value, 4)
+                for tag, value in full_identity.preferences.items()
+            },
+            "retained_history_events": len(full_identity.history),
+        }
+
+    personalized_paths = {tuple(results[k]["actions"]) for k in conditions}
+    ablated_paths = {tuple(results[k]["ablated_actions"]) for k in conditions}
 
     return {
         "experiment": "paired_personal_history_trajectory",
         "days": days,
-        "conditions": {
-            kind: {
-                "actions": path,
-                "social_choices": path.count("Visit community"),
-                "craft_choices": path.count("Practise craft"),
-                "final_preferences": {
-                    tag: round(value, 4)
-                    for tag, value in personalized[kind].identity.preferences.items()
-                },
-                "retained_history_events": len(personalized[kind].identity.history),
-            }
-            for kind, path in sequences.items()
-        },
+        "conditions": results,
         "metrics": {
-            "distinct_personalized_trajectories": distinct_paths,
-            "history_affected_decisions_vs_neutral": affected,
-            "history_affected_decision_fraction": round(
-                affected / total_comparisons, 4
-            ),
-            "distinct_ablated_trajectories": ablated_paths,
-            "ablation_sequences_identical": ablated_paths == 1,
+            "distinct_personalized_trajectories": len(personalized_paths),
+            "distinct_episodic_ablation_trajectories": len(ablated_paths),
+            "decisions_changed_by_episode_recall": changed_decisions,
+            "decision_change_fraction": round(changed_decisions / compared_decisions, 4),
+            "episodic_ablation_paths_identical": len(ablated_paths) == 1,
         },
+        "control_definition": (
+            "The ablation preserves accumulated identity preferences, values "
+            "and interests, but removes retrievable episodic records. Each "
+            "branch updates its own preference summary after its chosen action."
+        ),
         "interpretation": (
-            "In this controlled toy environment, formative history can alter "
-            "action selection when it is available to the scorer. This does "
-            "not establish realistic social behaviour, long-term adaptation "
-            "in the full world, or subjective experience."
+            "A difference between paired branches estimates the contribution "
+            "of episodic recall over and above the preserved identity summary "
+            "in this simplified decision model. It does not establish realistic "
+            "social development, general intelligence, or subjective experience."
         ),
     }
 
