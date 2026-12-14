@@ -53,6 +53,12 @@ def _local_target(world, citizen):
         return (home.x, home.y)
 
     terrain_choices = _local_work_terrain(world, citizen)
+    # Keep the chosen work site until the citizen arrives or the schedule changes.
+    if citizen.activity_target is not None:
+        tx, ty = citizen.activity_target
+        if (world.map.in_bounds(tx, ty)
+                and world.map.tile_at(tx, ty).terrain in terrain_choices):
+            return citizen.activity_target
     occupied = {
         (other.x, other.y) for other in world.citizens.values()
         if other.citizen_id != citizen.citizen_id
