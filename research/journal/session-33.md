@@ -1,5 +1,7 @@
 # Session 33 — Candidate proposal: reciprocal interaction and causal self–other modelling
 
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Preliminary design draft prepared by the assistant. It is not a claim of originality, has not been preregistered, implemented, or tested, and does not measure phenomenal consciousness.
 
 ## 1. Why this proposal changed
