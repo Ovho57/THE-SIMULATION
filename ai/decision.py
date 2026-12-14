@@ -58,11 +58,31 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
         energy_penalty=action.energy_cost*5.0
     score-=energy_penalty
     if action.energy_cost: reasons.append("energy cost considered")
-    for memory in memories:
-        if set(action.memory_tags).intersection(memory.tags):
-            score+=memory.emotional_weight*3.0
-            reasons.append("relevant past experience influenced this choice")
-            break
+    # Use several relevant episodes instead of letting the first recalled
+    # memory dominate. Recent experiences matter more, while repeated evidence
+    # can strengthen a lesson. The bounded contribution prevents memory from
+    # overwhelming urgent needs or world constraints.
+    relevant_memories = [
+        memory for memory in memories
+        if set(action.memory_tags).intersection(memory.tags)
+    ]
+    if relevant_memories:
+        latest_time = max(memory.world_time for memory in relevant_memories)
+        memory_evidence = 0.0
+        for memory in relevant_memories:
+            age = max(0, latest_time - memory.world_time)
+            recency = 1.0 / (1.0 + age / 168.0)  # world time is measured in hours
+            overlap = len(set(action.memory_tags).intersection(memory.tags))
+            relevance = min(1.0, overlap / max(1, len(action.memory_tags)))
+            memory_evidence += memory.emotional_weight * 3.0 * recency * relevance
+        contribution = max(-9.0, min(9.0, memory_evidence))
+        score += contribution
+        if contribution > 0.25:
+            reasons.append("several relevant positive experiences support this action")
+        elif contribution < -0.25:
+            reasons.append("past negative experiences make this action less attractive")
+        else:
+            reasons.append("relevant past experiences were considered")
     if action.skill_requirements:
         learned_skills = skills or {}
         for domain, required_level in action.skill_requirements.items():
