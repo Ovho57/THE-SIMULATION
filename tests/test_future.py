@@ -39,5 +39,41 @@ class FuturePlannerTests(unittest.TestCase):
             FuturePlanner(beam_width=100)
 
 
+    def test_future_model_prevents_spending_the_same_last_resource_twice(self):
+        context = {
+            "resources": {"food": 0.2},
+            "action_requirements": {"Eat": {"food": 0.2}},
+            "action_effects": {"Eat": {"food": -0.2}},
+        }
+        after_first, value, feasible = FuturePlanner._apply_context_action(context, ActionOption("Eat"))
+        self.assertTrue(feasible)
+        self.assertAlmostEqual(after_first["resources"]["food"], 0.0)
+        after_second, value, feasible = FuturePlanner._apply_context_action(after_first, ActionOption("Eat"))
+        self.assertFalse(feasible)
+
+    def test_world_context_records_weather_resources_and_social_partner(self):
+        planner = FuturePlanner()
+        planner.evaluate(
+            [ActionOption("Socialise", social=True)],
+            NeedState(), Personality(), ActionForecaster(),
+            context={
+                "resources": {"food": 4.0, "timber": 2.0},
+                "weather": "storm", "season": "winter",
+                "social_quality": 0.35, "social_partner": "Ena",
+            },
+        )
+        status = planner.status()
+        self.assertEqual(status["context"]["weather"], "storm")
+        self.assertEqual(status["context"]["season"], "winter")
+        self.assertEqual(status["context"]["social_partner"], "Ena")
+        self.assertEqual(status["context"]["resource_stocks"]["food"], 4.0)
+
+    def test_work_forecast_accounts_for_bad_weather(self):
+        planner = FuturePlanner()
+        action = ActionOption("Work", need_relief={NeedType.PURPOSE: 20})
+        fair = planner._apply_context_action({"weather_work_factor": 1.0}, action)[1]
+        storm = planner._apply_context_action({"weather_work_factor": 0.65, "weather": "storm"}, action)[1]
+        self.assertGreater(fair, storm)
+
 if __name__ == "__main__":
     unittest.main()
