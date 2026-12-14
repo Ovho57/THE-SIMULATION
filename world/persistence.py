@@ -181,6 +181,11 @@ def load_world(path: str | Path) -> tuple[MedievalWorld, WorldEngine]:
     engine_state = _decode(payload.get("engine"))
     if not isinstance(world, MedievalWorld) or not isinstance(engine_state, dict):
         raise SaveFormatError("Save file is missing valid world or engine state.")
+    # Version 1 saves created before terrain elevation and wildlife existed remain readable.
+    if not hasattr(world.map, "elevations"):
+        world.map.elevations = {}
+    if not hasattr(world, "wildlife"):
+        world.wildlife = []
     engine = WorldEngine(world)
     try:
         engine.random = engine_state["random"]
