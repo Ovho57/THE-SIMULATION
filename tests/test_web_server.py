@@ -9,8 +9,12 @@ class BrowserWorldSnapshotTests(unittest.TestCase):
         self.assertEqual((state["width"], state["height"]), (15, 11))
         self.assertEqual(len(state["tiles"]), 165)
         self.assertEqual(len(state["settlements"]), 3)
-        self.assertEqual(len(state["citizens"]), 8)
+        self.assertEqual(len(state["citizens"]), 2)
         self.assertEqual(state["season"], "spring")
+
+    def test_origin_population_is_one_male_and_one_female(self):
+        genders = sorted(citizen["gender"] for citizen in snapshot()["citizens"])
+        self.assertEqual(genders, ["female", "male"])
 
     def test_citizen_snapshot_contains_inspectable_needs(self):
         citizen = snapshot()["citizens"][0]
