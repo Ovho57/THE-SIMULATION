@@ -53,6 +53,16 @@ python -m experiments.life_trajectory_evaluation --days 24
 
 The experiment holds personality, needs, available actions and initial identity summaries constant. It compares a branch with formative episodes available for retrieval against a matched control with episodic recall disabled. Both branches update their own preferences from trial outcomes. It reports distinct action paths and the fraction of decisions changed by episode recall. This isolates one functional contribution of episodic recall in a simplified model; it is not evidence of realistic human social development or subjective experience. It is also run in continuous integration.
 
+## First Dawn autobiographical integration probe
+
+Run a matched probe through the real First Dawn citizen action lifecycle:
+
+```bash
+python -m experiments.first_dawn_history_integration
+```
+
+It compares a control with supportive and adverse community episodes while holding the generated world, citizen state and action menu constant. The probe isolates episodic recall from the preference summary, and is intentionally a one-decision integration check rather than a claim of robust social development or subjective experience. It is run in continuous integration.
+
 ## Design principles
 
 - World rules own geography, resources, time and events.
