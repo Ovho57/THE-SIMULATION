@@ -71,3 +71,29 @@ class CitizenAgentTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+    def test_agent_forecasts_candidates_and_learns_prediction_error(self):
+        agent = CitizenAgent("C002", "Aren", 20)
+        agent.needs.change(NeedType.FOOD, -50)
+        actions = [
+            ActionOption("Eat", need_relief={NeedType.FOOD: 30}),
+            ActionOption("Rest", need_relief={NeedType.REST: 10}),
+        ]
+        decision = agent.decide(actions)
+        self.assertEqual(set(agent._last_action_forecasts), {"Eat", "Rest"})
+        self.assertIn("forecasted outcome", " ".join(decision.reasoning))
+        predicted = agent._last_action_forecasts[decision.action.name]["predicted_outcome"]
+        agent.record_outcome(decision.action.name, "Observed result", emotional_weight=0.8)
+        record = agent.forecaster.prediction_errors[decision.action.name]
+        self.assertEqual(record[0], 1)
+        self.assertAlmostEqual(record[1], 0.8 - predicted)
+
+    def test_forecaster_updates_future_predictions_from_observed_outcomes(self):
+        from ai.reasoning import ActionForecaster
+        forecaster = ActionForecaster()
+        action = ActionOption("Gather", need_relief={NeedType.FOOD: 30}, risk=0.2)
+        first = forecaster.forecast(action, NeedState(), Personality())
+        forecaster.learn("Gather", first["predicted_outcome"], -0.8)
+        second = forecaster.forecast(action, NeedState(), Personality())
+        self.assertNotEqual(first["predicted_outcome"], second["predicted_outcome"])
