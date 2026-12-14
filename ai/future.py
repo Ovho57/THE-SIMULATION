@@ -103,7 +103,10 @@ class FuturePlanner:
             factor = next_context["weather_work_factor"]
             world_value += (factor - 1.0) * 0.08
         elif name == "Socialise":
-            world_value += max(-0.12, min(0.12, next_context["social_quality"] * 0.12))
+            quality = next_context["social_quality"]
+            world_value += max(-0.12, min(0.12, quality * 0.12))
+            # Estimate a small familiarity/trust shift after the encounter.
+            next_context["social_quality"] = max(-1.0, min(1.0, quality + 0.04 * quality))
         return next_context, world_value, True
 
     def evaluate(self, actions: list[ActionOption], needs: NeedState,
