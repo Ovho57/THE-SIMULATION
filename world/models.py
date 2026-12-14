@@ -54,6 +54,7 @@ class WorldMap:
     height: int
     tiles: dict[tuple[int, int], MapTile] = field(default_factory=dict)
     resources: dict[tuple[int, int], dict[Resource, float]] = field(default_factory=dict)
+    resource_capacity: dict[tuple[int, int], dict[Resource, float]] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.width < 1 or self.height < 1:
@@ -90,9 +91,10 @@ class WorldMap:
             raise IndexError("Resource coordinates are outside the world map.")
         deposits = self.resources.setdefault((x, y), {})
         updated = max(0.0, self.resource_stock(x, y, resource) + amount)
+        capacity = self.resource_capacity.get((x, y), {}).get(resource)
+        if amount > 0 and capacity is not None:
+            updated = min(updated, capacity)
         deposits[resource] = round(updated, 3)
-        if not deposits:
-            self.resources.pop((x, y), None)
         return deposits[resource]
 
     def render_ascii(self) -> str:
