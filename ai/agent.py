@@ -18,6 +18,7 @@ from ai.learning import ExperienceReplay
 from ai.identity import IdentityProfile, LifeEvent
 from ai.language_culture import PersonalLexicon
 from ai.reasoning import ActionForecaster
+from ai.future import FuturePlanner
 
 
 @dataclass
@@ -34,6 +35,7 @@ class CitizenAgent:
     memory_consolidator: MemoryConsolidator=field(default_factory=MemoryConsolidator)
     action_experience: dict[str,tuple[int,float]]=field(default_factory=dict)
     forecaster: ActionForecaster=field(default_factory=ActionForecaster)
+    future_planner: FuturePlanner=field(default_factory=FuturePlanner)
     _last_action_forecasts: dict[str, dict[str, float]]=field(default_factory=dict, init=False, repr=False)
     last_decision: Decision|None=None
     discovery: DiscoveryMind=field(default_factory=DiscoveryMind)
@@ -153,12 +155,16 @@ class CitizenAgent:
             action.name: self.forecaster.forecast(action, self.needs, self.personality, self.emotions)
             for action in available_actions
         }
+        future_scores = self.future_planner.evaluate(
+            available_actions, self.needs, self.personality, self.forecaster, self.emotions
+        )
         self.last_decision=choose_action(available_actions,self.needs,self.personality,
                                          tuple(self.goals),self.emotions,memories,learned,
                                          self.development.skills,
                                          self.planning.ready_action_names(),
                                          self.neural_model,self.identity,
-                                         self._last_action_forecasts)
+                                         self._last_action_forecasts,
+                                         future_scores)
         selected = self.last_decision.action
         previous = learned.get(selected.name, 0.0)
         self._last_decision_features = action_features(
@@ -344,6 +350,7 @@ class CitizenAgent:
                 "learned_actions":{k:{"attempts":v[0],"average_outcome":round(v[1],3)}
                                    for k,v in self.action_experience.items()},
                 "reasoning": self.forecaster.status(),
+                "future_planning": self.future_planner.status(),
                 "memory_count":len(self.memory),
                 "memory_themes":self.memory_consolidator.status(),
                 "discovery":self.discovery.status(),
