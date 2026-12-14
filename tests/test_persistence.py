@@ -51,6 +51,8 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertEqual(loaded_world.calendar, world.calendar)
         self.assertEqual(loaded_world.weather, world.weather)
         self.assertEqual(loaded_world.map.tiles, world.map.tiles)
+        self.assertEqual(loaded_world.map.resources, world.map.resources)
+        self.assertEqual(loaded_world.map.resource_capacity, world.map.resource_capacity)
         self.assertEqual(loaded_world.chronicles, world.chronicles)
         self.assertEqual(loaded_world.settlements["alderkeep"].stores,
                          world.settlements["alderkeep"].stores)
