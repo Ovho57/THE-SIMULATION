@@ -48,8 +48,14 @@ This is the most defensible answer based on the evidence reviewed so far. See [P
 | 14 | From a big question to a testable research hypothesis | [session-14.md](journal/session-14.md) |
 | 15 | What current science says about AI consciousness | [session-15.md](journal/session-15.md) |
 | 16 | Why subjective experience is difficult to test | [session-16.md](journal/session-16.md) |
-| 17 | How to distinguish competing explanations | [session-17.md](journal/session-17.md) |\n| 18 | What do the leading theories actually disagree about? | [session-18.md](journal/session-18.md) |\n| 19 | Is biology essential, or does it provide mechanisms machines could reproduce? | [session-19.md](journal/session-19.md) |\n| 20 | A useful working hypothesis: consciousness may depend on closed-loop self-regulation | [session-20.md](journal/session-20.md) |\n| 21 | What does first-person perspective really mean? | [session-21.md](journal/session-21.md) |\n| 22 | Could subjective experience exist without a self? | [session-22.md](journal/session-22.md) |
+| 17 | How to distinguish competing explanations | [session-17.md](journal/session-17.md) |
+| 18 | What do the leading theories actually disagree about? | [session-18.md](journal/session-18.md) |
+| 19 | Is biology essential, or does it provide mechanisms machines could reproduce? | [session-19.md](journal/session-19.md) |
+| 20 | A useful working hypothesis: consciousness may depend on closed-loop self-regulation | [session-20.md](journal/session-20.md) |
+| 21 | What does first-person perspective really mean? | [session-21.md](journal/session-21.md) |
+| 22 | Could subjective experience exist without a self? | [session-22.md](journal/session-22.md) |
 | 23 | Does experience require a subject–object structure? | [session-23.md](journal/session-23.md) |
+| 24 | When do leading theories of consciousness disagree? | [session-24.md](journal/session-24.md) |
 
 Sessions 03–17 are prepared lesson notes; review questions await the researcher's responses. Sessions 01–02 were studied in conversation. The provisional conclusion is a synthesis, not a claim that the researcher has personally completed every lesson.
 
@@ -126,6 +132,6 @@ Prepared lesson notes are not evidence that the researcher has completed or mast
 
 ## Current status
 
-Twenty-three lesson documents have been prepared. Sessions 01–02 were studied in conversation; Sessions 03–17 await review. Session 21 introduces the Perspective–Experience Separation (PES) as a proposed research distinction, not an established theory. Session 22 separates narrative identity, reflective self-awareness, egocentric perspective, ownership/agency models, and phenomenal subjectivity; it records the unresolved debate over whether minimal subjectivity is necessary for experience. Session 23 examines subject–object structure, the definition problem around 'subject', and functional tests of perspective-taking that do not claim to detect consciousness. The project now has an explicit provisional answer and a research stopping rule: after theory comparison, prepare a narrow, testable proposal rather than adding lessons indefinitely.
+Twenty-four lesson documents have been prepared. Sessions 01–02 were studied in conversation; Sessions 03–17 await review. Session 21 introduces the Perspective–Experience Separation (PES) as a proposed research distinction, not an established theory. Session 22 separates narrative identity, reflective self-awareness, egocentric perspective, ownership/agency models, and phenomenal subjectivity; it records the unresolved debate over whether minimal subjectivity is necessary for experience. Session 23 examines subject–object structure, the definition problem around 'subject', and functional tests of perspective-taking that do not claim to detect consciousness. Session 24 compares GNWT, IIT, RPT, HOT and Predictive Processing, including the 2025 adversarial test of GNWT and IIT and the limits of theory-derived AI indicators. The project now has an explicit provisional answer and a research stopping rule: after theory comparison, prepare a narrow, testable proposal rather than adding lessons indefinitely.
 
 No new simulation architecture or code should be implemented until the researcher reviews the research and explicitly chooses to proceed.
