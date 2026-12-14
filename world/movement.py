@@ -58,16 +58,45 @@ def _local_target(world, citizen):
         if water_target is not None:
             return water_target
 
+    inventory_load = sum(citizen.inventory.values())
     return_home = (
         hour < 7 or hour >= 16
         or needs.satisfaction(NeedType.FOOD) < 28
         or needs.satisfaction(NeedType.REST) < 25
+        or inventory_load >= 3.5
     )
     if return_home:
         return (home.x, home.y)
 
+    resource = Resource.FOOD if citizen.occupation.lower() == "forager" else (
+        Resource.TIMBER if citizen.occupation.lower() == "gatherer" else None
+    )
+    if resource is not None:
+        # Keep a still-useful destination, otherwise find the closest reachable
+        # tile with an unexhausted deposit of the required resource.
+        if citizen.activity_target is not None:
+            tx, ty = citizen.activity_target
+            if (world.map.in_bounds(tx, ty)
+                    and world.map.tile_at(tx, ty).passable
+                    and world.map.resource_stock(tx, ty, resource) > 0.05):
+                return citizen.activity_target
+        occupied = {
+            (other.x, other.y) for other in world.citizens.values()
+            if other.citizen_id != citizen.citizen_id
+        }
+        candidates = []
+        for (x, y), deposits in world.map.resources.items():
+            if deposits.get(resource, 0.0) <= 0.05 or not world.map.tile_at(x, y).passable:
+                continue
+            route = shortest_path(world.map, (citizen.x, citizen.y), (x, y))
+            if route:
+                candidates.append((len(route), (x, y) in occupied, x, y))
+        if candidates:
+            _, _, x, y = min(candidates)
+            return (x, y)
+        return (home.x, home.y)
+
     terrain_choices = _local_work_terrain(world, citizen)
-    # Keep the chosen work site until the citizen arrives or the schedule changes.
     if citizen.activity_target is not None:
         tx, ty = citizen.activity_target
         if (world.map.in_bounds(tx, ty)
@@ -107,6 +136,21 @@ def _advance_local_movement(world, citizen, world_hour):
                 world_hour, "departure",
             )
     if not citizen.travel_route:
+        if current == (world.settlements[citizen.settlement_id].x,
+                       world.settlements[citizen.settlement_id].y) and citizen.inventory:
+            settlement = world.settlements[citizen.settlement_id]
+            delivered = []
+            for resource, amount in list(citizen.inventory.items()):
+                if amount > 0:
+                    settlement.change_stock(resource, amount)
+                    delivered.append(f"{amount:.2f} {resource.value}")
+                    citizen.inventory[resource] = 0.0
+            if delivered:
+                return [WorldEvent(
+                    world_hour, "resource_delivery",
+                    f"{citizen.agent.name} brought {', '.join(delivered)} back to {settlement.name}.",
+                    citizen.settlement_id,
+                )]
         return []
     next_x, next_y = citizen.travel_route.pop(0)
     if not world.map.tile_at(next_x, next_y).passable:
