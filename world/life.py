@@ -185,6 +185,87 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
     return task, detail, success, output
 
 
+
+def _forecast_weather_steps(season, current_weather, horizon=3):
+    """Return four-hour weather forecasts using the engine's seasonal transition odds."""
+    seasonal = {
+        "spring": {"fair": 4, "cloudy": 3, "rain": 3, "storm": 1},
+        "summer": {"fair": 5, "cloudy": 2, "rain": 1, "storm": 1, "drought": 1},
+        "autumn": {"fair": 3, "cloudy": 3, "rain": 3, "storm": 1},
+        "winter": {"fair": 3, "cloudy": 3, "rain": 1, "snow": 3, "storm": 1},
+    }
+    weights = seasonal.get(season, seasonal["spring"])
+    total = float(sum(weights.values()))
+    changed = {weather: weight / total for weather, weight in weights.items()}
+    probabilities = {current_weather: 1.0}
+    results = []
+    disruptive = {"storm", "drought", "snow"}
+
+    for _ in range(horizon):
+        for _hour in range(4):
+            next_probabilities = {}
+            for weather, probability in probabilities.items():
+                next_probabilities[weather] = next_probabilities.get(weather, 0.0) + probability * 0.42
+                for candidate, chance in changed.items():
+                    next_probabilities[candidate] = (
+                        next_probabilities.get(candidate, 0.0) + probability * 0.58 * chance
+                    )
+            probabilities = next_probabilities
+        expected_factor = sum(
+            probability * (0.65 if weather in disruptive else 1.0)
+            for weather, probability in probabilities.items()
+        )
+        most_likely = max(probabilities, key=probabilities.get)
+        results.append({
+            "most_likely_weather": most_likely,
+            "expected_work_factor": round(expected_factor, 4),
+            "probabilities": {key: round(value, 4) for key, value in probabilities.items()},
+        })
+    return results
+
+
+def _forecast_other_agent_resource_deltas(companions, current_hour, horizon=3):
+    """Estimate shared-stock effects from companions' own needs and occupations."""
+    forecasts = []
+    for depth in range(horizon):
+        future_hour = (current_hour + (depth + 1) * 4) % 24
+        deltas = {}
+        for other in companions:
+            needs = other.agent.needs
+            food_satisfaction = needs.satisfaction(NeedType.FOOD)
+            meal_pressure = max(0.0, min(0.85, (48.0 - food_satisfaction) / 48.0))
+            if future_hour in {6, 12, 18}:
+                meal_pressure = min(0.9, meal_pressure + 0.35)
+            if meal_pressure > 0:
+                if other.inventory.get(Resource.FOOD, 0.0) >= 0.2:
+                    pass  # Personal carried food does not compete for settlement stock.
+                elif deltas.get("food", 0.0) + 1e-9 > -0.2:
+                    if other.agent.needs.satisfaction(NeedType.FOOD) < 35:
+                        source = "food"
+                    else:
+                        source = "food"
+                    deltas[source] = deltas.get(source, 0.0) - 0.2 * meal_pressure
+
+            if 7 <= future_hour < 16:
+                purpose = needs.satisfaction(NeedType.PURPOSE)
+                work_probability = max(0.05, min(0.75, (75.0 - purpose) / 100.0 + 0.2))
+                occupation = other.occupation.lower()
+                skill = other.agent.development.skills.get(occupation, 0.0)
+                if occupation == "blacksmith":
+                    deltas["iron"] = deltas.get("iron", 0.0) - 0.2 * work_probability
+                    deltas["timber"] = deltas.get("timber", 0.0) - 0.1 * work_probability
+                    deltas["coin"] = deltas.get("coin", 0.0) + (0.35 + skill * 0.65) * work_probability
+                elif occupation == "farmer":
+                    season_factor = {"spring": 0.65, "summer": 1.0, "autumn": 1.1, "winter": 0.12}.get("unknown", 0.7)
+                    deltas["grain"] = deltas.get("grain", 0.0) + 0.08 * (0.5 + skill) * work_probability
+                elif occupation == "weaver":
+                    deltas["wool"] = deltas.get("wool", 0.0) + 0.2 * (0.5 + skill) * work_probability
+                elif occupation == "healer":
+                    deltas["herbs"] = deltas.get("herbs", 0.0) - 0.1 * work_probability
+        forecasts.append(deltas)
+    return forecasts
+
+
 def _future_world_context(world, citizen, settlement, companions, work_available, work_quality):
     """Build a compact forecast from facts this citizen can currently observe."""
     resources = {
@@ -265,6 +346,12 @@ def _future_world_context(world, citizen, settlement, companions, work_available
         "weather": weather,
         "season": world.calendar.season,
         "weather_work_factor": weather_factor,
+        "weather_forecast": _forecast_weather_steps(
+            world.calendar.season, weather, 3
+        ),
+        "other_agent_resource_deltas": _forecast_other_agent_resource_deltas(
+            companions, world.calendar.hour, 3
+        ),
         "social_quality": social_quality,
         "social_partner": partner_name,
         "local_deposits": local_effects,
