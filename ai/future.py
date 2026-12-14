@@ -73,6 +73,8 @@ class FuturePlanner:
                 for action, requirements in context.get("action_requirements", {}).items()
             },
             "weather_work_factor": float(context.get("weather_work_factor", 1.0)),
+            "weather_forecast": [dict(item) for item in context.get("weather_forecast", [])],
+            "other_agent_resource_deltas": [dict(item) for item in context.get("other_agent_resource_deltas", [])],
         }
 
     @staticmethod
@@ -125,6 +127,8 @@ class FuturePlanner:
             "resource_stocks": dict(initial_context["resources"]),
             "social_partner": initial_context["social_partner"],
             "social_quality": round(initial_context["social_quality"], 3),
+            "weather_forecast": initial_context["weather_forecast"],
+            "other_agent_resource_deltas": initial_context["other_agent_resource_deltas"],
         }
         # Beam entries: simulated needs, simulated world context, action sequence, value.
         beam = [(NeedState(dict(needs.values)), initial_context, tuple(), 0.0)]
@@ -132,7 +136,24 @@ class FuturePlanner:
         for depth in range(self.horizon):
             expanded = []
             discount = self.discount ** depth
-            for state, world_state, sequence, cumulative in beam:
+            for state, base_world_state, sequence, cumulative in beam:
+                world_state = self._copy_context(base_world_state)
+                # Advance the estimated environment before this future decision.
+                # Other citizens are modelled as independent probabilistic actors;
+                # their expected resource use/output is applied to shared stocks.
+                if depth < len(world_state["other_agent_resource_deltas"]):
+                    for resource, delta in world_state["other_agent_resource_deltas"][depth].items():
+                        world_state["resources"][resource] = max(
+                            0.0, world_state["resources"].get(resource, 0.0) + float(delta)
+                        )
+                if depth < len(world_state["weather_forecast"]):
+                    forecast = world_state["weather_forecast"][depth]
+                    world_state["weather_work_factor"] = float(
+                        forecast.get("expected_work_factor", world_state["weather_work_factor"])
+                    )
+                    world_state["weather"] = forecast.get(
+                        "most_likely_weather", world_state["weather"]
+                    )
                 for action in actions:
                     next_context, world_effect, feasible = self._apply_context_action(world_state, action)
                     if not feasible:
@@ -170,7 +191,7 @@ class FuturePlanner:
                     "first_action": self.last_plan.first_action}
         return {
             "horizon": self.horizon, "beam_width": self.beam_width,
-            "model": "needs + settlement resources + local deposits + weather + social estimate",
+            "model": "needs + shared resources + independent-agent forecasts + probabilistic weather + social estimate",
             "context": self.last_context_summary,
             "last_plan": plan,
             "candidate_scores": {k: round(v, 3) for k, v in self.last_candidates.items()},
