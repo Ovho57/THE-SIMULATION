@@ -1,7 +1,8 @@
 """Pathfinding, local gathering trips, and autonomous settlement travel."""
 from collections import deque
 
-from ai.models import NeedType\nfrom world.models import Resource, Terrain
+from ai.models import NeedType
+from world.models import Resource, Terrain
 
 GATHERING_TERRAINS = {Terrain.FOREST, Terrain.MARSH, Terrain.HILLS}
 
