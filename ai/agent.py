@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from ai.decision import choose_action, reliable_action_estimates
 from ai.attention import AttentionSystem
+from ai.experience import ExperienceHistory
 from ai.discovery import DiscoveryMind
 from ai.development import DevelopmentExperience, DevelopmentMind
 from ai.memory import MemoryStore
@@ -55,6 +56,8 @@ class CitizenAgent:
     identity: IdentityProfile = field(default_factory=IdentityProfile)
     lexicon: PersonalLexicon | None = None
     attention: AttentionSystem = field(default_factory=AttentionSystem)
+    experience_history: ExperienceHistory = field(default_factory=ExperienceHistory)
+    current_world_time: int = field(default=0, init=False)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -80,6 +83,7 @@ class CitizenAgent:
 
     def perceive(self,event: PerceivedEvent,world_time: int=0):
         """Encode an event into this citizen's subjective memory and affect."""
+        self.current_world_time = max(self.current_world_time, world_time)
         self.remember(event.description,event.tags,event.importance*.2,world_time)
         self.attention.attend(event, tuple(self.goals), self.needs, world_time)
         self.identity.record_event(LifeEvent(event.description, event.tags, world_time, 0.0, event.importance))
@@ -142,9 +146,9 @@ class CitizenAgent:
     def decide(self,available_actions: list[ActionOption], world_context: dict | None = None) -> Decision:
         """Choose among world-supplied actions using needs, goals, memory and learned outcomes."""
         self.refresh_need_goals()
-        relevant_tags=self.attention.tags_for_decision(
-            max((entry.world_time for entry in self.memory.recent(limit=len(self.memory))), default=0)
-        )
+        if world_context and isinstance(world_context.get("world_time"), int):
+            self.current_world_time = max(self.current_world_time, world_context["world_time"])
+        relevant_tags=self.attention.tags_for_decision(self.current_world_time)
         for action in available_actions: relevant_tags.update(action.memory_tags)
         memories=list(self.memory.relevant(relevant_tags,limit=5))
         # Consolidated themes can influence choices only when an available
@@ -185,6 +189,17 @@ class CitizenAgent:
         """Store consequences and update a bounded running estimate for this action."""
         if self.last_decision is not None and self.last_decision.action.name == action_name:
             forecast = self._last_action_forecasts.get(action_name)
+            if forecast is not None:
+                episode = self.experience_history.record(
+                    action_name, forecast["predicted_outcome"], emotional_weight,
+                    self.current_world_time, outcome,
+                )
+                self.remember(
+                    f"I expected {forecast['predicted_outcome']:.2f} from {action_name}, "
+                    f"but observed {emotional_weight:.2f}: {outcome}. {episode.lesson}",
+                    ("experience", "prediction_error", action_name.lower().replace(" ", "_")),
+                    emotional_weight, self.current_world_time, "prediction_review",
+                )
             if self.learning_enabled and forecast is not None:
                 self.forecaster.learn(action_name, forecast['predicted_outcome'], emotional_weight)
             if self.learning_enabled and self._last_decision_features is not None:
@@ -361,9 +376,8 @@ class CitizenAgent:
                 "future_planning": self.future_planner.status(),
                 "world_model": self.world_model.status(),
                 "memory_count":len(self.memory),
-                "attention":self.attention.status(
-                    max((entry.world_time for entry in self.memory.recent(limit=len(self.memory))), default=0)
-                ),
+                "attention":self.attention.status(self.current_world_time),
+                "experience_history":self.experience_history.status(),
                 "memory_themes":self.memory_consolidator.status(),
                 "discovery":self.discovery.status(),
                 "relationships":self.social.status(),
