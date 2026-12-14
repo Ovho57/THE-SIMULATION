@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 from ai.decision import choose_action, reliable_action_estimates
+from ai.attention import AttentionSystem
 from ai.discovery import DiscoveryMind
 from ai.development import DevelopmentExperience, DevelopmentMind
 from ai.memory import MemoryStore
@@ -53,6 +54,7 @@ class CitizenAgent:
     learning_enabled: bool = True
     identity: IdentityProfile = field(default_factory=IdentityProfile)
     lexicon: PersonalLexicon | None = None
+    attention: AttentionSystem = field(default_factory=AttentionSystem)
 
     def __post_init__(self):
         if not self.citizen_id.strip(): raise ValueError("Citizen ID cannot be empty.")
@@ -79,6 +81,7 @@ class CitizenAgent:
     def perceive(self,event: PerceivedEvent,world_time: int=0):
         """Encode an event into this citizen's subjective memory and affect."""
         self.remember(event.description,event.tags,event.importance*.2,world_time)
+        self.attention.attend(event, tuple(self.goals), self.needs, world_time)
         self.identity.record_event(LifeEvent(event.description, event.tags, world_time, 0.0, event.importance))
         if "threat" in event.tags or "danger" in event.tags:
             self.emotions.adjust(fear=.08*event.importance,stress=.05*event.importance)
@@ -139,7 +142,9 @@ class CitizenAgent:
     def decide(self,available_actions: list[ActionOption], world_context: dict | None = None) -> Decision:
         """Choose among world-supplied actions using needs, goals, memory and learned outcomes."""
         self.refresh_need_goals()
-        relevant_tags=set()
+        relevant_tags=self.attention.tags_for_decision(
+            max((entry.world_time for entry in self.memory.recent(limit=len(self.memory))), default=0)
+        )
         for action in available_actions: relevant_tags.update(action.memory_tags)
         memories=list(self.memory.relevant(relevant_tags,limit=5))
         # Consolidated themes can influence choices only when an available
@@ -356,6 +361,9 @@ class CitizenAgent:
                 "future_planning": self.future_planner.status(),
                 "world_model": self.world_model.status(),
                 "memory_count":len(self.memory),
+                "attention":self.attention.status(
+                    max((entry.world_time for entry in self.memory.recent(limit=len(self.memory))), default=0)
+                ),
                 "memory_themes":self.memory_consolidator.status(),
                 "discovery":self.discovery.status(),
                 "relationships":self.social.status(),
