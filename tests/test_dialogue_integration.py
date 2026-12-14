@@ -19,8 +19,7 @@ class CitizenDialogueIntegrationTests(unittest.TestCase):
         opening = self.engine._conversation_opening(
             speaker, listener,
             self.world.settlements[speaker.settlement_id],
-            self.world.settlements[speaker.settlement_id].stock.__self__.stock
-            if False else 0,
+            0,
         )
         self.assertEqual(opening.intent, Intent.CLAIM)
         self.assertIn("hungry", opening.detail.lower())
