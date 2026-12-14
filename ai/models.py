@@ -62,22 +62,51 @@ class EmotionState:
             setattr(self,name,max(0.0,min(1.0,getattr(self,name)+amount)))
 
 
+@dataclass(frozen=True)
+class BeliefEvidence:
+    """One piece of evidence and its provenance, kept separate from world truth."""
+    strength: float
+    reliability: float
+    source: str
+    description: str
+    world_time: int
+
+    def __post_init__(self):
+        if not -1 <= self.strength <= 1:
+            raise ValueError("Evidence strength must be between -1 and 1.")
+        if not 0 <= self.reliability <= 1:
+            raise ValueError("Evidence reliability must be between 0 and 1.")
+        if not self.source.strip() or not self.description.strip():
+            raise ValueError("Evidence source and description cannot be empty.")
+        if self.world_time < 0:
+            raise ValueError("Evidence time cannot be negative.")
+
+
 @dataclass
 class Belief:
-    """A revisable proposition with confidence, not an unquestionable fact."""
+    """A revisable proposition with confidence and an auditable evidence trail."""
     proposition: str
     confidence: float=.5
     evidence_count: int=0
+    evidence_history: list[BeliefEvidence]=field(default_factory=list)
+
     def __post_init__(self):
         if not self.proposition.strip(): raise ValueError("Belief proposition cannot be empty.")
         if not 0 <= self.confidence <= 1: raise ValueError("Confidence must be between 0 and 1.")
         if self.evidence_count < 0: raise ValueError("Evidence count cannot be negative.")
-    def update(self, evidence_strength: float, learning_rate: float=.15):
+
+    def update(self, evidence_strength: float, learning_rate: float=.15,
+               reliability: float=1.0, source: str="observation",
+               description: str="Evidence received", world_time: int=0):
         if not -1 <= evidence_strength <= 1: raise ValueError("Evidence strength must be between -1 and 1.")
         if not 0 < learning_rate <= 1: raise ValueError("Learning rate must be in (0, 1].")
+        evidence = BeliefEvidence(evidence_strength, reliability, source, description, world_time)
         target=(evidence_strength+1)/2
-        self.confidence += learning_rate*(target-self.confidence)
+        effective_rate=learning_rate*reliability
+        self.confidence += effective_rate*(target-self.confidence)
+        self.confidence=max(0.0,min(1.0,self.confidence))
         self.evidence_count += 1
+        self.evidence_history.append(evidence)
 
 
 @dataclass(frozen=True)
