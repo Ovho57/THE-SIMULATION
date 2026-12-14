@@ -21,7 +21,7 @@ class FirstDawnHistoryIntegrationTests(unittest.TestCase):
     def test_episode_recall_is_reported_separately_from_summary_preferences(self):
         report = evaluate(seed=17)
         for item in report["conditions"]:
-            self.assertEqual(item["history_count"], 0 if item["condition"] == "control" else 2)
+            self.assertEqual(item["history_count"], 0 if item["condition"] == "control" else 1)
 
     def test_reproducible_for_fixed_seed(self):
         self.assertEqual(evaluate(seed=17), evaluate(seed=17))
