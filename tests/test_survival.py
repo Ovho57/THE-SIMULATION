@@ -74,5 +74,43 @@ class WaterSurvivalTests(unittest.TestCase):
         self.assertTrue(any("drank from nearby water" in event.description for event in events))
 
 
+    def test_camp_storage_capacity_prevents_overfilling(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.FOOD, 100)
+        self.assertLessEqual(sum(camp.stores.values()), camp.storage_capacity)
+
+    def test_citizen_crafts_tool_and_consumes_materials(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.TIMBER, -2)
+        camp.change_stock(Resource.STONE, 1)
+        before_timber, before_stone = camp.stock(Resource.TIMBER), camp.stock(Resource.STONE)
+        events = run_primitive_development(world, 4, random.Random(4))
+        self.assertEqual(world.citizens["c01"].tools.get("stone_axe"), 1)
+        self.assertAlmostEqual(camp.stock(Resource.TIMBER), before_timber - 1)
+        self.assertAlmostEqual(camp.stock(Resource.STONE), before_stone - 1)
+        self.assertTrue(any(event.category == "crafting" for event in events))
+
+    def test_citizens_can_construct_shelter(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.TIMBER, 1)
+        events = run_primitive_development(world, 4, random.Random(4))
+        self.assertEqual(camp.buildings.get("shelter"), 1)
+        self.assertTrue(any(event.category == "construction" for event in events))
+
+    def test_agriculture_plants_and_grows_a_crop_plot(self):
+        world, engine = create_origin_world(seed=4)
+        camp = world.settlements["first_camp"]
+        camp.change_stock(Resource.FOOD, -11)
+        camp.change_stock(Resource.TIMBER, -2)
+        events = run_primitive_development(world, 24, random.Random(4))
+        self.assertEqual(len(camp.farm_plots), 1)
+        self.assertEqual(camp.fields, 1)
+        self.assertTrue(any(event.category == "agriculture" for event in events))
+        self.assertGreater(camp.farm_plots[0]["growth"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
