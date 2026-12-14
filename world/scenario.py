@@ -127,7 +127,9 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
     for y in range(height):
         for x in range(width):
             # A winding freshwater river, broad woodland and open gathering ground.
-            if x in (0, 1, 13, 14) or (x in (3, 4) and y in (1, 2, 8, 9)):
+            if (x in (0, 1, 13, 14)
+                    or (x in (3, 4) and y in (1, 2, 8, 9))
+                    or (x, y) in {(4, 4), (4, 5), (5, 4), (9, 4), (9, 5), (10, 5)}):
                 terrain = Terrain.FOREST
             elif (x, y) in {(7, 0), (7, 1), (7, 2), (6, 3), (6, 4),
                             (7, 5), (8, 6), (8, 7), (9, 8), (9, 9), (9, 10)}:
@@ -149,6 +151,7 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
     camp = Settlement(
         "first_camp", "First Camp", "village", 7, 5, 2,
         {Resource.FOOD: 14, Resource.TIMBER: 3, Resource.HERBS: 2},
+        market_days=(),
     )
     world.add_settlement(camp)
 
