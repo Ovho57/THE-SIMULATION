@@ -3,7 +3,7 @@ const W=64,H=48,TW=64,TH=32;let state=null,elevationGrid={},scale=.72,offset={x:
 const colors={plains:'#a7b66c',forest:'#386342',hills:'#a18c60',mountain:'#747b78',river:'#4b91bd',lake:'#3979a4',marsh:'#83956a'};
 const hash=s=>[...s].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7);
 const project=(x,y)=>({x:2200+(x-y)*TW/2,y:110+(x+y)*TH/2-(elevationGrid[Math.round(x)+','+Math.round(y)]||0)*72});
-function setWorldState(next){setWorldState(next);elevationGrid=Object.fromEntries((next.tiles||[]).map(t=>[t.x+','+t.y,t.elevation||0]));}
+function setWorldState(next){state=next;elevationGrid=Object.fromEntries((next.tiles||[]).map(t=>[t.x+','+t.y,t.elevation||0]));}
 function diamondPath(x,y){ctx.beginPath();ctx.moveTo(x,y-TH/2);ctx.lineTo(x+TW/2,y);ctx.lineTo(x,y+TH/2);ctx.lineTo(x-TW/2,y);ctx.closePath()}
 function tile(x,y,type){const p=project(x,y),n=hash(x+':'+y);ctx.fillStyle=colors[type]||colors.plains;diamondPath(p.x,p.y);ctx.fill();
   ctx.save();diamondPath(p.x,p.y);ctx.clip();
