@@ -5,9 +5,10 @@ import unittest
 from pathlib import Path
 
 from ai.models import NeedType
+from world.models import Resource
 from world.movement import shortest_path
 from world.persistence import SaveFormatError, load_world, save_world
-from world.scenario import create_founders_world
+from world.scenario import create_founders_world, create_origin_world
 
 
 class WorldPersistenceTests(unittest.TestCase):
@@ -74,6 +75,25 @@ class WorldPersistenceTests(unittest.TestCase):
         actual = loaded_engine.tick(8)
         self.assertEqual(actual, expected)
         self.assertEqual(loaded_world.calendar, world.calendar)
+
+
+    def test_primitive_storage_tools_buildings_and_crops_survive_save_load(self):
+        world, engine = create_origin_world(seed=91)
+        camp = world.settlements["first_camp"]
+        camp.buildings["shelter"] = 1
+        camp.farm_plots.append({"planted_day": 3, "growth": 2.5})
+        world.citizens["c01"].tools["stone_axe"] = 1
+        world.citizens["c01"].inventory[Resource.STONE] = 0.4
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "first-dawn.json"
+            save_world(world, engine, path)
+            restored_world, restored_engine = load_world(path)
+        restored_camp = restored_world.settlements["first_camp"]
+        self.assertEqual(restored_camp.storage_capacity, 30.0)
+        self.assertEqual(restored_camp.buildings, {"shelter": 1})
+        self.assertEqual(restored_camp.farm_plots, [{"planted_day": 3, "growth": 2.5}])
+        self.assertEqual(restored_world.citizens["c01"].tools, {"stone_axe": 1})
+        self.assertEqual(restored_world.citizens["c01"].inventory[Resource.STONE], 0.4)
 
     def test_rejects_wrong_format_and_unsupported_version(self):
         with tempfile.TemporaryDirectory() as directory:
