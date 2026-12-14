@@ -320,13 +320,69 @@ class CitizenAgent:
     def evaluate_hypothesis(self, proposition: str, evidence_strength: float):
         self.discovery.evaluate_hypothesis(proposition, evidence_strength)
 
-    def add_belief(self,proposition: str,confidence: float=.5):
-        if proposition in self.beliefs: raise ValueError("Belief already exists.")
-        self.beliefs[proposition]=Belief(proposition,confidence)
+    def add_belief(self, proposition: str, confidence: float = .5):
+        """Create a private belief; confidence is not a statement of objective truth."""
+        if proposition in self.beliefs:
+            raise ValueError("Belief already exists.")
+        self.beliefs[proposition] = Belief(proposition, confidence)
+        self.remember(
+            f"I currently believe: {proposition}",
+            ("belief", "personal_view"),
+            (confidence - .5) * .2,
+            self.current_world_time,
+            "belief_formed",
+        )
+        return self.beliefs[proposition]
 
-    def update_belief(self,proposition: str,evidence_strength: float):
-        if proposition not in self.beliefs: self.add_belief(proposition,.5)
-        self.beliefs[proposition].update(evidence_strength)
+    def update_belief(self, proposition: str, evidence_strength: float,
+                      reliability: float = 1.0, source: str = "observation",
+                      description: str = "Evidence received",
+                      world_time: int | None = None):
+        """Revise confidence using evidence strength discounted by source reliability."""
+        if proposition not in self.beliefs:
+            self.add_belief(proposition, .5)
+        observed_at = self.current_world_time if world_time is None else world_time
+        self.current_world_time = max(self.current_world_time, observed_at)
+        belief = self.beliefs[proposition]
+        before = belief.confidence
+        belief.update(
+            evidence_strength, reliability=reliability, source=source,
+            description=description, world_time=observed_at,
+        )
+        self.remember(
+            f"My view of '{proposition}' changed from {before:.2f} to "
+            f"{belief.confidence:.2f} after {description}.",
+            ("belief", "evidence", source.lower().replace(" ", "_")),
+            (belief.confidence - before),
+            observed_at,
+            "belief_revision",
+        )
+        return belief
+
+    def hear_belief(self, speaker: "CitizenAgent", proposition: str,
+                    world_time: int = 0):
+        """Consider another citizen's belief without treating testimony as fact."""
+        if speaker.citizen_id == self.citizen_id:
+            raise ValueError("A citizen cannot hear its own testimony.")
+        if proposition not in speaker.beliefs:
+            raise KeyError(f"{speaker.name} has no belief about: {proposition}")
+        relation = self.social.relationship(speaker.citizen_id)
+        claimed_confidence = speaker.beliefs[proposition].confidence
+        testimony_strength = (claimed_confidence - .5) * 2.0
+        result = self.update_belief(
+            proposition, testimony_strength, reliability=relation.credibility,
+            source=f"testimony:{speaker.citizen_id}",
+            description=f"{speaker.name} expressed confidence {claimed_confidence:.2f}",
+            world_time=world_time,
+        )
+        self.remember(
+            f"Heard {speaker.name}'s belief about '{proposition}'.",
+            ("social", "testimony", "belief"),
+            (result.confidence - .5) * .15,
+            world_time,
+            "belief_testimony",
+        )
+        return result
 
     def add_goal(self,goal: Goal):
         if goal not in self.goals: self.goals.append(goal)
@@ -371,6 +427,15 @@ class CitizenAgent:
                             ("happiness","stress","fear","sadness","confidence")},
                 "goals":[g.description for g in self.goals],
                 "beliefs":{k:round(v.confidence,3) for k,v in self.beliefs.items()},
+                "belief_details":{k:{
+                    "confidence":round(v.confidence,3),
+                    "evidence_count":v.evidence_count,
+                    "evidence":[
+                        {"strength":round(e.strength,3),"reliability":round(e.reliability,3),
+                         "source":e.source,"description":e.description,"world_time":e.world_time}
+                        for e in v.evidence_history[-10:]
+                    ],
+                } for k,v in self.beliefs.items()},
                 "learned_actions":{k:{"attempts":v[0],"average_outcome":round(v[1],3)}
                                    for k,v in self.action_experience.items()},
                 "reasoning": self.forecaster.status(),
