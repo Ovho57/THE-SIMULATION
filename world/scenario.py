@@ -129,6 +129,9 @@ def create_origin_world(seed: int | None = None) -> tuple[MedievalWorld, WorldEn
     }
     world.citizens["c01"].gender = "male"
     world.citizens["c02"].gender = "female"
+    # Give the two founders separate visible positions beside their shelter.
+    world.citizens["c01"].x, world.citizens["c01"].y = 5, 4
+    world.citizens["c02"].x, world.citizens["c02"].y = 7, 4
     for settlement_id, settlement in world.settlements.items():
         settlement.population = 2 if settlement_id == "alderkeep" else 0
     world.chronicles = [
