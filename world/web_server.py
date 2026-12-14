@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import RLock
 from pathlib import Path
@@ -196,8 +197,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    server = ThreadingHTTPServer(("0.0.0.0", 8765), Handler)
-    print("THE SIMULATION browser viewer: http://127.0.0.1:8765")
+    port = int(os.environ.get("PORT", "8765"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print(f"THE SIMULATION browser viewer listening on port {port}")
     print("Open this address in the same device's browser. Press Ctrl+C to stop.")
     try:
         server.serve_forever()
