@@ -75,6 +75,15 @@ def snapshot():
             "inventory": {resource.value: round(amount, 2)
                           for resource, amount in citizen.inventory.items() if amount > 0},
             "tools": dict(citizen.tools),
+            "mind": {
+                "goals": list(citizen.agent.status()["goals"]),
+                "emotions": dict(citizen.agent.status()["emotions"]),
+                "memory_count": citizen.agent.status()["memory_count"],
+                "last_action": (citizen.agent.last_decision.action.name
+                                if citizen.agent.last_decision else None),
+                "decision_reasoning": (list(citizen.agent.last_decision.reasoning)
+                                       if citizen.agent.last_decision else []),
+            },
         })
     first_index = max(0, len(engine.events) - 35)
     events = [
