@@ -136,3 +136,23 @@ def choose_action(actions: list[ActionOption], needs: NeedState, personality: Pe
     best=ranked[0]
     alternatives=tuple((a.name,round(score,3)) for score,_,a,_ in ranked[1:])
     return Decision(best[2],best[0],best[3],alternatives)
+
+
+def reliable_action_estimates(experience: dict[str, tuple[int, float]] | None,
+                             prior_strength: float = 3.0) -> dict[str, float]:
+    """Shrink sparse action-outcome averages toward neutral until evidence accumulates.
+
+    A single unusually good or bad outcome should not dominate future choices.
+    The prior is neutral (0.0); confidence grows smoothly with the number of
+    independently observed outcomes for each action.
+    """
+    if prior_strength <= 0:
+        raise ValueError("prior_strength must be positive")
+    estimates = {}
+    for name, (count, average) in (experience or {}).items():
+        if count < 0 or not -1.0 <= average <= 1.0:
+            raise ValueError("Action experience requires non-negative counts and averages in [-1, 1]")
+        if count:
+            confidence = count / (count + prior_strength)
+            estimates[name] = average * confidence
+    return estimates
