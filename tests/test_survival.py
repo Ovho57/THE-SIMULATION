@@ -4,6 +4,8 @@ from ai.models import NeedType
 from ai.needs import decay_needs
 from world.life import run_citizen_life_cycle
 from world.movement import _local_target
+from world.life import _perform_occupation_work
+from world.models import Resource
 from world.scenario import create_origin_world
 from world.survival import find_nearest_water_bank, is_near_water
 
@@ -48,14 +50,13 @@ class WaterSurvivalTests(unittest.TestCase):
         citizen = world.citizens["c02"]
         target = next(
             position for position, deposits in world.map.resources.items()
-            if deposits.get(__import__("world.models", fromlist=["Resource"]).Resource.TIMBER, 0) > 0
+            if deposits.get(Resource.TIMBER, 0) > 0
         )
         citizen.x, citizen.y = target
-        before_deposit = world.map.resource_stock(*target, __import__("world.models", fromlist=["Resource"]).Resource.TIMBER)
-        from world.life import _perform_occupation_work
+        before_deposit = world.map.resource_stock(*target, Resource.TIMBER)
         _perform_occupation_work(world, citizen, world.settlements[citizen.settlement_id],
                                  world.calendar.absolute_hour)
-        timber = __import__("world.models", fromlist=["Resource"]).Resource.TIMBER
+        timber = Resource.TIMBER
         self.assertGreater(citizen.inventory.get(timber, 0), 0)
         self.assertLess(world.map.resource_stock(*target, timber), before_deposit)
         self.assertEqual(world.settlements[citizen.settlement_id].stock(timber), 3)
