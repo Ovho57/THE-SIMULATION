@@ -190,16 +190,23 @@ class WorldCalendar:
     year: int = 1
     day: int = 1
     hour: int = 6
+    minute: int = 0
     season: str = "spring"
     hours_per_day: int = 24
     days_per_year: int = 360
 
     def __post_init__(self):
-        if self.year < 1 or not 1 <= self.day <= self.days_per_year or not 0 <= self.hour < self.hours_per_day:
+        if (self.year < 1 or not 1 <= self.day <= self.days_per_year
+                or not 0 <= self.hour < self.hours_per_day
+                or not 0 <= self.minute < 60):
             raise ValueError("Invalid calendar date.")
 
-    def advance_hour(self) -> bool:
-        """Advance one hour; return True when a new day begins."""
+    def advance_minute(self) -> bool:
+        """Advance one simulation minute; return True when a new day begins."""
+        self.minute += 1
+        if self.minute < 60:
+            return False
+        self.minute = 0
         self.hour += 1
         if self.hour < self.hours_per_day:
             return False
@@ -212,9 +219,20 @@ class WorldCalendar:
         self.season = ("spring", "summer", "autumn", "winter")[season_index]
         return True
 
+    def advance_hour(self) -> bool:
+        """Compatibility helper: advance one full hour."""
+        day_started = False
+        for _ in range(60):
+            day_started = self.advance_minute() or day_started
+        return day_started
+
     @property
     def absolute_hour(self) -> int:
         return ((self.year - 1) * self.days_per_year + self.day - 1) * self.hours_per_day + self.hour
+
+    @property
+    def absolute_minute(self) -> int:
+        return self.absolute_hour * 60 + self.minute
 
 
 @dataclass
