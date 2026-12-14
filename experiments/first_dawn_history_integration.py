@@ -50,6 +50,10 @@ def _run(condition: str, seed: int = 17) -> dict:
         "event": ena_event,
         "social_need_after": round(ena.needs.satisfaction(NeedType.SOCIAL), 2),
         "history_count": len(ena.identity.history),
+        "formative_episode_retained": any(
+            episode.description.startswith("A formative")
+            for episode in ena.identity.history
+        ),
     }
 
 
