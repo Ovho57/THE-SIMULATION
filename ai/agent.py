@@ -187,6 +187,7 @@ class CitizenAgent:
     def record_outcome(self,action_name: str,outcome: str,world_time: int=0,
                        emotional_weight: float=0.0,tags: tuple[str,...]=()):
         """Store consequences and update a bounded running estimate for this action."""
+        self.current_world_time = max(self.current_world_time, world_time)
         if self.last_decision is not None and self.last_decision.action.name == action_name:
             forecast = self._last_action_forecasts.get(action_name)
             if forecast is not None:
