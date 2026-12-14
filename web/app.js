@@ -1,4 +1,4 @@
-const canvas=document.getElementById('map');canvas.width=4400;canvas.height=2400;let ctx=canvas.getContext('2d');const terrainCanvas=document.createElement('canvas');terrainCanvas.width=4400;terrainCanvas.height=2400;const terrainCtx=terrainCanvas.getContext('2d');let terrainDirty=true;const visualPositions=new Map();const viewport=document.getElementById('viewport'),worldEl=document.getElementById('world');
+const canvas=document.getElementById('map');canvas.width=4400;canvas.height=2400;let ctx=canvas.getContext('2d');const weatherCanvas=document.getElementById('weather-overlay');weatherCanvas.width=4400;weatherCanvas.height=2400;const weatherCtx=weatherCanvas.getContext('2d');const terrainCanvas=document.createElement('canvas');terrainCanvas.width=4400;terrainCanvas.height=2400;const terrainCtx=terrainCanvas.getContext('2d');let terrainDirty=true;const visualPositions=new Map();const viewport=document.getElementById('viewport'),worldEl=document.getElementById('world');
 const W=64,H=48,TW=64,TH=32;let state=null,elevationGrid={},scale=.72,offset={x:10,y:10},running=false,speed=1,selected=null,lastEventIndex=0,drag=null,pointerStart=null,mode='inspect';
 const colors={plains:'#a7b66c',forest:'#386342',hills:'#a18c60',mountain:'#747b78',river:'#4b91bd',lake:'#3979a4',marsh:'#83956a'};
 const hash=s=>[...s].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7);
@@ -58,8 +58,39 @@ function drawCitizen(c){const v=visualPositions.get(c.id);const moving=!!v?.from
 function render(){if(!state)return;if(terrainDirty){const screenCtx=ctx;ctx=terrainCtx;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#6d8b54';ctx.fillRect(0,0,canvas.width,canvas.height);const tiles=[...state.tiles].sort((a,b)=>(a.x+a.y)-(b.x+b.y));for(const t of tiles)tile(t.x,t.y,t.terrain);ctx=screenCtx;terrainDirty=false}ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(terrainCanvas,0,0);
   const objects=[...state.tiles.filter(t=>t.terrain==='forest').flatMap(t=>[0,1].map(i=>({kind:'tree',item:{x:project(t.x,t.y).x+(i-1)*13,y:project(t.x,t.y).y+3+(i%2)*4,scale:.72+((hash(t.x+':'+t.y+i)%70)/100),seed:hash(t.x+':'+t.y)+i},x:t.x,y:t.y}))),...state.settlements.map(s=>({kind:'camp',item:s,x:s.x,y:s.y})),...state.wildlife.map(a=>({kind:'wildlife',item:a,x:a.x,y:a.y})),...state.citizens.map(c=>({kind:'citizen',item:c,x:c.x,y:c.y}))].sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.x-b.x);
   for(const o of objects){if(o.kind==='camp')drawCamp(o.item);else if(o.kind==='tree')drawTree(o.item.x,o.item.y,o.item.scale,o.item.seed);else if(o.kind==='wildlife')drawAnimal(o.item);else drawCitizen(o.item)}
-  drawWeather();applyTransform()}
-function drawWeather(){if(!state)return;const w=(state.weather||'fair').toLowerCase(),now=performance.now();if(w==='rain'||w==='storm'){ctx.save();ctx.strokeStyle=w==='storm'?'rgba(220,235,241,.78)':'rgba(205,224,229,.72)';ctx.lineWidth=w==='storm'?2:1.6;const drift=now/(w==='storm'?22:35);const count=w==='storm'?520:380;for(let i=0;i<count;i++){const x=(i*97+drift*2)%canvas.width,y=(i*53+drift*4)%canvas.height;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-(w==='storm'?8:5),y+(w==='storm'?19:13));ctx.stroke()}if(w==='storm'){ctx.fillStyle='rgba(28,38,52,.13)';ctx.fillRect(0,0,canvas.width,canvas.height)}ctx.restore()}if(w==='snow'){ctx.save();ctx.fillStyle='rgba(245,249,247,.8)';for(let i=0;i<180;i++){const x=(i*83+Math.sin(now/800+i)*12)%canvas.width,y=(i*47+now/70)%canvas.height;ctx.beginPath();ctx.arc(x,y,1.7,0,Math.PI*2);ctx.fill()}ctx.restore()}if(w==='harmattan'){ctx.save();ctx.fillStyle='rgba(194,157,102,.16)';ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<420;i++){const x=(i*71+now/24)%canvas.width,y=(i*43+Math.sin(now/900+i)*18)%canvas.height;ctx.fillStyle='rgba(226,197,145,.38)';ctx.fillRect(x,y,2+(i%3),1+(i%2))}ctx.restore()}if(w==='drought'||w==='cloudy'){ctx.fillStyle=w==='drought'?'rgba(222,154,73,.10)':'rgba(75,88,91,.10)';ctx.fillRect(0,0,canvas.width,canvas.height)}}
+  applyTransform()}
+function drawWeather(){
+  const c=weatherCtx;
+  c.clearRect(0,0,weatherCanvas.width,weatherCanvas.height);
+  if(!state)return;
+  const w=(state.weather||'fair').toLowerCase(),now=performance.now();
+  if(w==='rain'||w==='storm'){
+    c.save();
+    c.strokeStyle=w==='storm'?'rgba(224,240,248,.9)':'rgba(218,239,245,.88)';
+    c.lineWidth=w==='storm'?2.4:2;
+    c.lineCap='round';
+    const drift=now/(w==='storm'?20:27);
+    const count=w==='storm'?1500:1100;
+    for(let i=0;i<count;i++){
+      const x=(i*97+drift*2.8)%weatherCanvas.width;
+      const y=(i*53+drift*5.2)%weatherCanvas.height;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x-(w==='storm'?10:7),y+(w==='storm'?25:19));c.stroke();
+    }
+    if(w==='storm'){c.fillStyle='rgba(20,31,45,.17)';c.fillRect(0,0,weatherCanvas.width,weatherCanvas.height)}
+    c.restore();
+  }else if(w==='snow'){
+    c.save();c.fillStyle='rgba(245,249,247,.85)';
+    for(let i=0;i<220;i++){const x=(i*83+Math.sin(now/800+i)*12)%weatherCanvas.width,y=(i*47+now/70)%weatherCanvas.height;c.beginPath();c.arc(x,y,1.8,0,Math.PI*2);c.fill()}
+    c.restore();
+  }else if(w==='harmattan'){
+    c.save();c.fillStyle='rgba(194,157,102,.16)';c.fillRect(0,0,weatherCanvas.width,weatherCanvas.height);
+    for(let i=0;i<420;i++){const x=(i*71+now/24)%weatherCanvas.width,y=(i*43+Math.sin(now/900+i)*18)%weatherCanvas.height;c.fillStyle='rgba(226,197,145,.38)';c.fillRect(x,y,2+(i%3),1+(i%2))}
+    c.restore();
+  }else if(w==='drought'||w==='cloudy'){
+    c.fillStyle=w==='drought'?'rgba(222,154,73,.10)':'rgba(75,88,91,.10)';
+    c.fillRect(0,0,weatherCanvas.width,weatherCanvas.height);
+  }
+}
 function applyTransform(){worldEl.style.transform=`translate(${offset.x}px,${offset.y}px) scale(${scale})`;document.getElementById('zoomlevel').textContent=Math.round(scale*100)+'%'}
 function fit(){const r=viewport.getBoundingClientRect();scale=Math.min(.95,Math.max(.18,Math.min((r.width-24)/3520,(r.height-125)/1900)));offset={x:r.width/2-2456*scale,y:r.height/2-1000*scale};applyTransform()}
 function currentVisualPosition(id,fallback){const v=visualPositions.get(id);if(!v)return {x:fallback.x,y:fallback.y};if(!v.from)return v;const t=Math.min(1,(performance.now()-v.started)/v.duration),e=t*t*(3-2*t);if(t>=1){visualPositions.set(id,v.to);return v.to}return {x:v.from.x+(v.to.x-v.from.x)*e,y:v.from.y+(v.to.y-v.from.y)*e}}
@@ -104,5 +135,5 @@ document.getElementById('chronicle-mode').onclick=()=>{mode='chronicle';document
 viewport.addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY};drag={x:e.clientX-offset.x,y:e.clientY-offset.y};viewport.classList.add('dragging');viewport.setPointerCapture(e.pointerId)});viewport.addEventListener('pointermove',e=>{if(drag){offset={x:e.clientX-drag.x,y:e.clientY-drag.y};applyTransform()}});viewport.addEventListener('pointerup',e=>{if(!drag)return;const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;if(Math.abs(dx)<5&&Math.abs(dy)<5){const r=viewport.getBoundingClientRect(),x=(e.clientX-r.left-offset.x)/scale,y=(e.clientY-r.top-offset.y)/scale;const wx=x-2200,wy=y-110,ix=(wx/32+wy/16)/2,iy=(wy/16-wx/32)/2;const c=state?.citizens.find(z=>Math.abs(z.x-ix)<.45&&Math.abs(z.y-iy)<.45);if(c){selected=c.id;render();updatePanels();panel.classList.remove('hidden')}}drag=null;pointerStart=null;viewport.classList.remove('dragging')});viewport.addEventListener('wheel',e=>{e.preventDefault();const old=scale;scale=Math.max(.25,Math.min(2,scale*(e.deltaY<0?1.12:.89)));const r=viewport.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;offset.x=mx-(mx-offset.x)*scale/old;offset.y=my-(my-offset.y)*scale/old;applyTransform()},{passive:false});
 window.addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))offset.y+=25;else if(['ArrowDown','s','S'].includes(e.key))offset.y-=25;else if(['ArrowLeft','a','A'].includes(e.key))offset.x+=25;else if(['ArrowRight','d','D'].includes(e.key))offset.x-=25;else return;applyTransform()});window.addEventListener('resize',fit);fit();refresh();setInterval(()=>{if(running&&!tickInProgress)tick()},1000);setInterval(refresh,4000);
 
-let lastVisualFrame=0;function animateCitizens(now){if(state&&now-lastVisualFrame>=80){render();lastVisualFrame=now}requestAnimationFrame(animateCitizens)}
+let lastVisualFrame=0;function animateCitizens(now){if(state&&now-lastVisualFrame>=80){render();drawWeather();lastVisualFrame=now}requestAnimationFrame(animateCitizens)}
 requestAnimationFrame(animateCitizens);
