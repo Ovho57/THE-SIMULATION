@@ -69,7 +69,9 @@ def _local_target(world, citizen):
         return (home.x, home.y)
 
     resource = Resource.FOOD if citizen.occupation.lower() == "forager" else (
-        Resource.TIMBER if citizen.occupation.lower() == "gatherer" else None
+        Resource.STONE if citizen.occupation.lower() == "gatherer"
+        and world.settlements[citizen.settlement_id].stock(Resource.STONE) < 1.0
+        else Resource.TIMBER if citizen.occupation.lower() == "gatherer" else None
     )
     if resource is not None:
         # Keep a still-useful destination, otherwise find the closest reachable
