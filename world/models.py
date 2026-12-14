@@ -53,6 +53,7 @@ class WorldMap:
     width: int
     height: int
     tiles: dict[tuple[int, int], MapTile] = field(default_factory=dict)
+    resources: dict[tuple[int, int], dict[Resource, float]] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.width < 1 or self.height < 1:
@@ -60,6 +61,12 @@ class WorldMap:
         for (x, y), tile in self.tiles.items():
             if (x, y) != (tile.x, tile.y) or not self.in_bounds(x, y):
                 raise ValueError("Tile coordinates must match an in-bounds map position.")
+        for position, deposits in self.resources.items():
+            if not self.in_bounds(*position):
+                raise ValueError("Natural resource deposits must be inside the map.")
+            for resource, amount in deposits.items():
+                if not isinstance(resource, Resource) or amount < 0:
+                    raise ValueError("Natural deposits require valid resources and non-negative amounts.")
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height
@@ -72,6 +79,21 @@ class WorldMap:
     def neighbors(self, x: int, y: int) -> tuple[MapTile, ...]:
         positions = ((x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y))
         return tuple(self.tile_at(nx, ny) for nx, ny in positions if self.in_bounds(nx, ny))
+
+    def resource_stock(self, x: int, y: int, resource: Resource) -> float:
+        """Return the remaining amount of a natural resource at a map tile."""
+        return self.resources.get((x, y), {}).get(resource, 0.0)
+
+    def change_resource(self, x: int, y: int, resource: Resource, amount: float) -> float:
+        """Change a natural deposit without allowing its amount to become negative."""
+        if not self.in_bounds(x, y):
+            raise IndexError("Resource coordinates are outside the world map.")
+        deposits = self.resources.setdefault((x, y), {})
+        updated = max(0.0, self.resource_stock(x, y, resource) + amount)
+        deposits[resource] = round(updated, 3)
+        if not deposits:
+            self.resources.pop((x, y), None)
+        return deposits[resource]
 
     def render_ascii(self) -> str:
         symbols = {
@@ -185,6 +207,7 @@ class WorldCitizen:
     travel_route: list[tuple[int, int]] = field(default_factory=list)
     activity_target: tuple[int, int] | None = None
     gender: str = "unspecified"
+    inventory: dict[Resource, float] = field(default_factory=dict)
 
     @property
     def citizen_id(self) -> str:
@@ -195,6 +218,9 @@ class WorldCitizen:
             raise ValueError("Citizen settlement and occupation are required.")
         if self.gender not in {"male", "female", "unspecified"}:
             raise ValueError("Gender must be male, female or unspecified.")
+        for resource, amount in self.inventory.items():
+            if not isinstance(resource, Resource) or amount < 0:
+                raise ValueError("Inventory requires valid resources and non-negative amounts.")
 
 
 @dataclass
