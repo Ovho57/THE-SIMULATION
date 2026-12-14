@@ -19,6 +19,7 @@ from ai.identity import IdentityProfile, LifeEvent
 from ai.language_culture import PersonalLexicon
 from ai.reasoning import ActionForecaster
 from ai.future import FuturePlanner
+from ai.world_model import CitizenWorldModel
 
 
 @dataclass
@@ -36,6 +37,7 @@ class CitizenAgent:
     action_experience: dict[str,tuple[int,float]]=field(default_factory=dict)
     forecaster: ActionForecaster=field(default_factory=ActionForecaster)
     future_planner: FuturePlanner=field(default_factory=FuturePlanner)
+    world_model: CitizenWorldModel=field(default_factory=CitizenWorldModel)
     _last_action_forecasts: dict[str, dict[str, float]]=field(default_factory=dict, init=False, repr=False)
     last_decision: Decision|None=None
     discovery: DiscoveryMind=field(default_factory=DiscoveryMind)
