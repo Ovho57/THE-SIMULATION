@@ -85,6 +85,19 @@ class FuturePlannerTests(unittest.TestCase):
             planner._apply_context_action({"weather_work_factor": 1.0}, action)[1],
         )
 
+    def test_future_weather_scales_predicted_farm_output(self):
+        context = {
+            "resources": {"grain": 0.0},
+            "action_effects": {"Work": {"grain": 1.0}},
+            "weather_work_factor": 0.65,
+            "weather_base_factor": 1.0,
+        }
+        after, _, feasible = FuturePlanner._apply_context_action(
+            context, ActionOption("Work")
+        )
+        self.assertTrue(feasible)
+        self.assertAlmostEqual(after["resources"]["grain"], 0.65)
+
     def test_independent_companion_actions_can_consume_shared_stock(self):
         planner = FuturePlanner(horizon=1)
         actions = [
