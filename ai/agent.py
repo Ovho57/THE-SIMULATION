@@ -84,7 +84,21 @@ class CitizenAgent:
     def perceive(self,event: PerceivedEvent,world_time: int=0):
         """Encode an event into this citizen's subjective memory and affect."""
         self.current_world_time = max(self.current_world_time, world_time)
+        # Associative recall: a new event can bring up similar episodes from
+        # this citizen's own history. The link is recorded as a reminder, not
+        # as proof that the old event explains the new one.
+        recalled = self.identity.relevant_history(event.tags, world_time, limit=2)
         self.remember(event.description,event.tags,event.importance*.2,world_time)
+        for episode in recalled:
+            self.remember(
+                f"This reminds me of an earlier experience: {episode.description}",
+                ("autobiographical_association",) + tuple(
+                    tag for tag in episode.tags if tag in event.tags
+                ),
+                episode.valence * episode.importance * 0.15,
+                world_time,
+                "autobiographical_association",
+            )
         self.attention.attend(event, tuple(self.goals), self.needs, world_time)
         self.identity.record_event(LifeEvent(event.description, event.tags, world_time, 0.0, event.importance))
         if "threat" in event.tags or "danger" in event.tags:
