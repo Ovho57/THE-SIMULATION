@@ -76,6 +76,7 @@ class FuturePlanner:
             "weather_base_factor": float(context.get("weather_base_factor", context.get("weather_work_factor", 1.0))),
             "weather_forecast": [dict(item) for item in context.get("weather_forecast", [])],
             "other_agent_resource_deltas": [dict(item) for item in context.get("other_agent_resource_deltas", [])],
+            "world_model_status": dict(context.get("world_model_status", {})),
         }
 
     @staticmethod
@@ -134,6 +135,7 @@ class FuturePlanner:
             "social_quality": round(initial_context["social_quality"], 3),
             "weather_forecast": initial_context["weather_forecast"],
             "other_agent_resource_deltas": initial_context["other_agent_resource_deltas"],
+            "world_model": initial_context["world_model_status"],
         }
         # Beam entries: simulated needs, simulated world context, action sequence, value.
         beam = [(NeedState(dict(needs.values)), initial_context, tuple(), 0.0)]
@@ -196,7 +198,7 @@ class FuturePlanner:
                     "first_action": self.last_plan.first_action}
         return {
             "horizon": self.horizon, "beam_width": self.beam_width,
-            "model": "needs + shared resources + independent-agent forecasts + probabilistic weather + social estimate",
+            "model": "needs + shared resources + experience-trained companion action/effect model + probabilistic weather + social estimate",
             "context": self.last_context_summary,
             "last_plan": plan,
             "candidate_scores": {k: round(v, 3) for k, v in self.last_candidates.items()},
