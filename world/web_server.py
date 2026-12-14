@@ -14,11 +14,13 @@ from urllib.parse import unquote
 from ai.models import NeedType
 from world.models import Resource
 from world.persistence import load_world, save_world
+from world.climate import WEATHER_TYPES, natural_weather
 from world.scenario import create_origin_world
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 world, engine = create_origin_world()
+weather_override: str | None = None
 
 
 def _temperature(season: str, weather: str, hour: int) -> float:
@@ -26,7 +28,7 @@ def _temperature(season: str, weather: str, hour: int) -> float:
     seasonal = {"spring": 18.0, "summer": 26.0, "autumn": 19.0, "winter": 8.0}
     weather_adjustment = {
         "fair": 0.0, "cloudy": -1.0, "rain": -3.0,
-        "storm": -4.0, "snow": -8.0, "drought": 3.0,
+        "storm": -4.0, "snow": -8.0, "drought": 3.0, "harmattan": 2.0,
     }
     daily_cycle = 4.0 * math.cos((hour - 14) * math.pi / 12)
     return seasonal.get(season, 18.0) + weather_adjustment.get(weather.lower(), 0.0) + daily_cycle
@@ -34,6 +36,7 @@ def _temperature(season: str, weather: str, hour: int) -> float:
 
 def snapshot():
     calendar = world.calendar
+    weather = weather_override or natural_weather(calendar.season, calendar.day)
     tiles = []
     for y in range(world.map.height):
         for x in range(world.map.width):
@@ -98,8 +101,10 @@ def snapshot():
         "height": world.map.height, "tiles": tiles,
         "settlements": settlements, "citizens": citizens,
         "year": calendar.year, "day": calendar.day, "hour": calendar.hour,
-        "season": calendar.season, "weather": world.weather,
-        "temperature_c": round(_temperature(calendar.season, world.weather, calendar.hour), 1),
+        "season": calendar.season, "weather": weather,
+        "weather_mode": "god" if weather_override else "natural",
+        "weather_options": list(WEATHER_TYPES),
+        "temperature_c": round(_temperature(calendar.season, weather, calendar.hour), 1),
         "events": events,
     }
 
@@ -132,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, target.read_bytes(), content_type)
 
     def do_POST(self):
-        global world, engine
+        global world, engine, weather_override
         path = self.path.split("?", 1)[0]
         length = int(self.headers.get("Content-Length", "0"))
         payload = json.loads(self.rfile.read(length) or b"{}")
@@ -143,12 +148,22 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Advance between 1 and 24 hours.")
                 engine.tick(hours)
                 self._send(200, json.dumps(snapshot()))
+            elif path == "/api/god/weather":
+                requested = str(payload.get("weather", "natural")).lower()
+                if requested == "natural":
+                    weather_override = None
+                elif requested in WEATHER_TYPES:
+                    weather_override = requested
+                else:
+                    raise ValueError("Choose a supported weather condition.")
+                self._send(200, json.dumps(snapshot()))
             elif path == "/api/save":
                 (ROOT / "saves").mkdir(exist_ok=True)
                 save_world(world, engine, str(ROOT / "saves" / "vale.json"))
                 self._send(200, '{"saved":true}')
             elif path == "/api/load":
                 world, engine = load_world(str(ROOT / "saves" / "vale.json"))
+                weather_override = None
                 self._send(200, json.dumps(snapshot()))
             else:
                 self._send(404, '{"error":"Unknown endpoint"}')
