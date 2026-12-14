@@ -38,8 +38,11 @@ def snapshot():
     for y in range(world.map.height):
         for x in range(world.map.width):
             tile = world.map.tile_at(x, y)
+            deposits = world.map.resources.get((x, y), {})
             tiles.append({"x": x, "y": y, "terrain": tile.terrain.value,
-                          "road": tile.road, "settlement": tile.settlement_id})
+                          "road": tile.road, "settlement": tile.settlement_id,
+                          "resources": {resource.value: round(amount, 2)
+                                       for resource, amount in deposits.items() if amount > 0}})
     settlements = []
     for settlement in world.settlements.values():
         settlements.append({
@@ -64,6 +67,8 @@ def snapshot():
             "rest": round(needs.satisfaction(NeedType.REST)),
             "destination": citizen.destination_settlement_id,
             "activity_target": list(citizen.activity_target) if citizen.activity_target else None,
+            "inventory": {resource.value: round(amount, 2)
+                          for resource, amount in citizen.inventory.items() if amount > 0},
         })
     first_index = max(0, len(engine.events) - 35)
     events = [
