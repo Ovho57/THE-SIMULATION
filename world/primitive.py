@@ -49,8 +49,9 @@ def _development_options(world, settlement):
     if not settlement.farm_plots and food <= 8 and food >= 3 and timber >= 1:
         options.append((0.9 if food <= 5 else 0.7, "farm"))
 
-    if not settlement.buildings.get("storehouse") and timber >= 5 and stone >= 2:
-        options.append((0.8 if pressure >= 0.7 else 0.35, "storehouse"))
+    if (not settlement.buildings.get("storehouse") and timber >= 5
+            and stone >= 2 and pressure >= 0.7):
+        options.append((0.8, "storehouse"))
 
     return options
 
