@@ -1,5 +1,7 @@
 # Session 31 — Prior-art audit: predictive agency and synthetic self-model measurement
 
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Assistant-prepared targeted literature review. Not a systematic review. No original experiment or independent replication has been completed.
 
 ## 1. Why this search matters
