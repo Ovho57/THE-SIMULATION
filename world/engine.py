@@ -11,7 +11,7 @@ from ai.communication import CommunicationSystem
 from ai.language import Intent, MeaningFrame
 from world.economy import clear_market
 from world.governance import run_governance
-from world.primitive import run_primitive_development
+from world.primitive import regenerate_natural_resources, run_primitive_development
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,8 @@ class WorldEngine:
             for citizen in self.world.citizens.values():
                 decay_needs(citizen.agent.needs, 1.0)
             if day_started:
+                if self.world.name == "The First Dawn":
+                    regenerate_natural_resources(self.world)
                 new_events.extend(self._update_weather(absolute_hour))
                 new_events.extend(self._daily_settlement_cycle(absolute_hour))
                 for citizen in self.world.citizens.values():
