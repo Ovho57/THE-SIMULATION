@@ -21,6 +21,19 @@ def score_action(action: ActionOption, needs: NeedState, personality: Personalit
             score += contribution
             if abs(contribution) >= 0.5:
                 reasons.append(f"personal history and values influenced {tag}")
+        # Retrieve specific episodes as well as the slowly accumulated
+        # preference summary. A citizen's history therefore remains relevant
+        # even when several different experiences share the same topic.
+        history_tags = set(action.identity_tags) | set(action.memory_tags)
+        history_signal = identity.history_influence(history_tags)
+        if abs(history_signal) >= 0.05:
+            history_contribution = history_signal * 4.5
+            score += history_contribution
+            reasons.append(
+                "autobiographical episodes supported this choice"
+                if history_contribution > 0
+                else "autobiographical episodes cautioned against this choice"
+            )
     if action.name in planned_action_names:
         score += 10.0
         reasons.append("advances an active long-term plan")
