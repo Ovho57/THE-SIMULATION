@@ -180,6 +180,37 @@ class WorldEngine:
         return events
 
 
+
+    def _conversation_opening(self, first, second, settlement, grain):
+        """Choose a grounded opening from the speaker's needs, emotions or memories."""
+        needs = first.agent.needs
+        urgent = [
+            (needs.satisfaction(NeedType.FOOD), "food", "I am getting hungry. Do we have enough food for today?"),
+            (needs.satisfaction(NeedType.THIRST), "water", "I am thirsty. Do you know where we can find clean water?"),
+            (needs.satisfaction(NeedType.REST), "rest", "I am tired. I think I need somewhere safe to rest."),
+            (needs.satisfaction(NeedType.SAFETY), "safety", "I do not feel safe right now. Have you noticed anything unusual?"),
+            (needs.satisfaction(NeedType.SOCIAL), "companionship", "I have been feeling alone. How have you been?"),
+        ]
+        satisfaction, topic, detail = min(urgent, key=lambda item: item[0])
+        if satisfaction < 48:
+            return MeaningFrame(Intent.CLAIM, topic=topic, detail=detail)
+        if first.agent.emotions.fear > 0.58 or first.agent.emotions.stress > 0.72:
+            feeling = "afraid" if first.agent.emotions.fear > first.agent.emotions.stress else "worried"
+            return MeaningFrame(Intent.FEELING, topic="what is happening nearby", emotion=feeling)
+        remembered = next((
+            entry for entry in first.agent.memory.recent(limit=30)
+            if "communication" not in entry.tags and entry.description.strip()
+        ), None)
+        if remembered is not None and first.agent.personality.openness > 0.35:
+            return MeaningFrame(Intent.CLAIM, topic="a memory",
+                detail=f"I have been thinking about something that happened: {remembered.description}")
+        if grain < settlement.population * 0.5:
+            return MeaningFrame(Intent.CLAIM, topic="food stores",
+                detail=f"I am concerned about our food stores in {settlement.name}. There are only {grain:.1f} grain left.")
+        if first.agent.personality.openness + second.agent.personality.openness > 1.0:
+            return MeaningFrame(Intent.QUESTION, topic="ideas about the world")
+        return MeaningFrame(Intent.QUESTION, topic=f"how things are going in {settlement.name}")
+
     def _social_encounters(self, world_hour: int) -> list[WorldEvent]:
         """Choose neglected relationships and discuss locally relevant conditions."""
         from itertools import combinations
@@ -215,29 +246,10 @@ class WorldEngine:
             first, second = self.random.choice(best_pairs)
             settlement = self.world.settlements[first.settlement_id]
             grain = settlement.stock(Resource.GRAIN)
-            if grain < settlement.population * 0.5:
-                detail = f"There is too little grain in {settlement.name}; its stores hold {grain:.1f}."
-                topic = "food scarcity"
-            elif self.world.weather.lower() != "fair":
-                detail = f"The weather is {self.world.weather} around {settlement.name}; work may be difficult."
-                topic = "weather and work"
-            else:
-                # A small topic set is selected from the citizens' current state,
-                # rather than always defaulting to settlement inventory.
-                possible_topics = [
-                    ("community", f"I have been thinking about how people are getting along in {settlement.name}."),
-                    ("work and craft", f"How has your work been going lately? I have been occupied with my {first.occupation} duties."),
-                    ("settlement stores", f"The stores at {settlement.name} hold {grain:.1f} grain and {settlement.stock(Resource.TIMBER):.1f} timber."),
-                ]
-                if (first.agent.needs.satisfaction(NeedType.SOCIAL) < 55
-                        or second.agent.needs.satisfaction(NeedType.SOCIAL) < 55):
-                    possible_topics.append(("companionship", "It has been a while since I had a proper conversation."))
-                if first.agent.personality.openness + second.agent.personality.openness > 1.1:
-                    possible_topics.append(("local news and ideas", "Have you heard anything interesting from beyond our settlement?"))
-                topic, detail = self.random.choice(possible_topics)
+            opening = self._conversation_opening(first, second, settlement, grain)
+            topic = opening.topic or opening.intent.value
             transcript = self.communication.converse(
-                first.agent, second.agent, MeaningFrame(Intent.CLAIM, detail=detail),
-                world_hour, turns=4,
+                first.agent, second.agent, opening, world_hour, turns=4,
             )
             empathy = (first.agent.personality.empathy + second.agent.personality.empathy) / 2
             stress = (first.agent.emotions.stress + second.agent.emotions.stress) / 2
@@ -247,6 +259,14 @@ class WorldEngine:
             ) / 2
             quality = max(-1.0, min(1.0, 0.2 + empathy * 0.35 + familiarity * 0.15 - stress * 0.25))
             first.agent.interact_with(second.agent, quality, topic, world_hour)
+            # Keep the actual words observable in the world chronicle.
+            for utterance in transcript:
+                speaker = self.world.citizens[utterance.speaker_id].agent.name
+                events.append(WorldEvent(
+                    world_hour, "dialogue",
+                    f'{speaker}: “{utterance.text}”',
+                    first.settlement_id,
+                ))
             events.append(WorldEvent(
                 world_hour, "conversation",
                 f"{first.agent.name} and {second.agent.name} discussed {topic} "
