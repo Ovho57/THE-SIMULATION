@@ -2,6 +2,8 @@
 
 **Project:** THE SIMULATION  
 **Research question:** What would make a consciousness hypothesis genuinely testable, rather than merely compatible with whatever result occurs?  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Critical methodology review  
 **Implementation:** No consciousness-related code written.
 
