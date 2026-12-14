@@ -1,7 +1,9 @@
 # Session 35 — Narrowing the candidate problem: causal explanations under changing partners and incomplete information
 
-**Date:** 14 December 2026  
+**Date:** Original session date not recorded  
 **Project:** THE SIMULATION  
+**Record note:** This lesson is preserved in study order. Its original working date has not been independently verified; 14 December 2026 is the documented compilation date for this research batch.
+
 **Status:** Literature synthesis and proposal refinement only. No implementation.
 
 ## 1. Why this session exists
