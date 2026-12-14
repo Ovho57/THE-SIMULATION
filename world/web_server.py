@@ -49,7 +49,7 @@ def snapshot():
             "food": round(needs.satisfaction(NeedType.FOOD)),
             "social": round(needs.satisfaction(NeedType.SOCIAL)),
             "rest": round(needs.satisfaction(NeedType.REST)),
-            "destination": citizen.destination_settlement_id,\n            "activity_target": list(citizen.activity_target) if citizen.activity_target else None,
+            "destination": citizen.destination_settlement_id,\n            "activity_target": list(citizen.activity_target) if citizen.activity_target else None,\n            "activity_target": list(citizen.activity_target) if citizen.activity_target else None,
         })
     first_index = max(0, len(engine.events) - 35)
     events = [
