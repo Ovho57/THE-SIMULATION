@@ -87,7 +87,7 @@ class WaterSurvivalTests(unittest.TestCase):
         camp.change_stock(Resource.STONE, 1)
         before_timber, before_stone = camp.stock(Resource.TIMBER), camp.stock(Resource.STONE)
         events = run_primitive_development(world, 4, random.Random(4))
-        self.assertEqual(world.citizens["c01"].tools.get("stone_axe"), 1)
+        self.assertEqual(world.citizens["c02"].tools.get("stone_axe"), 1)
         self.assertAlmostEqual(camp.stock(Resource.TIMBER), before_timber - 1)
         self.assertAlmostEqual(camp.stock(Resource.STONE), before_stone - 1)
         self.assertTrue(any(event.category == "crafting" for event in events))
