@@ -1,5 +1,6 @@
 """Artificial intelligence systems for THE SIMULATION."""
 from ai.agent import CitizenAgent
+from ai.attention import AttentionFocus, AttentionSystem
 from ai.identity import CitizenBiography, IdentityProfile, LifeEvent
 from ai.consolidation import MemoryConsolidator, MemoryTheme
 from ai.discovery import AnomalyObservation, DiscoveryHypothesis, DiscoveryMind
@@ -18,7 +19,7 @@ from ai.self_model import Metacognition, Reflection, SelfModel
 from ai.models import ActionOption, Belief, Decision, EmotionState, Goal, MemoryEntry, NeedState, NeedType, Personality, PerceivedEvent
 
 __all__ = [
-    "ActionOption", "AnomalyObservation", "CitizenBiography", "IdentityProfile", "LifeEvent", "Belief", "CitizenAgent",
+    "ActionOption", "AttentionFocus", "AttentionSystem", "AnomalyObservation", "CitizenBiography", "IdentityProfile", "LifeEvent", "Belief", "CitizenAgent",
     "CommunicationSystem", "Decision", "DialogueManager", "DevelopmentExperience",
     "DevelopmentMind", "DevelopmentRecord", "DiscoveryHypothesis", "DiscoveryMind",
     "EmotionState", "Goal", "GoalStatus", "Intent", "KnowledgeStore",
