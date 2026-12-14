@@ -43,7 +43,11 @@ def _work_context(world, citizen, settlement):
     weather_factor = 0.65 if weather in {"storm", "drought", "snow"} else 1.0
 
     if occupation in {"forager", "gatherer"}:
-        resource = Resource.FOOD if occupation == "forager" else Resource.TIMBER
+        resource = Resource.FOOD if occupation == "forager" else (
+            Resource.STONE if occupation == "gatherer"
+            and world.map.tile_at(citizen.x, citizen.y).terrain == Terrain.HILLS
+            and settlement.stock(Resource.STONE) < 1.0 else Resource.TIMBER
+        )
         available = world.map.resource_stock(citizen.x, citizen.y, resource) > 0.05
         capacity = max(0.0, 4.0 - sum(citizen.inventory.values()))
         available = available and capacity > 0.05
@@ -92,9 +96,14 @@ def _perform_occupation_work(world, citizen, settlement, world_hour):
     detail = "conditions prevented useful work"
 
     if available and occupation in {"forager", "gatherer"}:
-        resource = Resource.FOOD if occupation == "forager" else Resource.TIMBER
+        resource = Resource.FOOD if occupation == "forager" else (
+            Resource.STONE if occupation == "gatherer"
+            and world.map.tile_at(citizen.x, citizen.y).terrain == Terrain.HILLS
+            and settlement.stock(Resource.STONE) < 1.0 else Resource.TIMBER
+        )
         capacity = max(0.0, 4.0 - sum(citizen.inventory.values()))
-        output = min(0.6 * (0.5 + skill), capacity,
+        tool_bonus = 1.35 if citizen.tools.get("stone_axe", 0) > 0 else 1.0
+        output = min(0.6 * (0.5 + skill) * tool_bonus, capacity,
                      world.map.resource_stock(citizen.x, citizen.y, resource))
         world.map.change_resource(citizen.x, citizen.y, resource, -output)
         citizen.inventory[resource] = round(citizen.inventory.get(resource, 0.0) + output, 3)
