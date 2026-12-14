@@ -18,6 +18,7 @@ We use an advanced research standard while explaining ideas in accessible langua
 - Compare competing theories fairly.
 - Identify uncertainty and possible alternative explanations.
 - Do not claim that a simulation or architecture proves consciousness.
+- Prefer experiments that can challenge a hypothesis, not only support it.
 
 ## Completed and prepared lessons
 
@@ -29,35 +30,43 @@ We use an advanced research standard while explaining ideas in accessible langua
 | 04 | Major scientific theories of consciousness | [session-04.md](journal/session-04.md) |
 | 05 | How scientists test theories of consciousness | [session-05.md](journal/session-05.md) |
 | 06 | Artificial consciousness: what would count as evidence? | [session-06.md](journal/session-06.md) |
+| 07 | Perception beyond vision: multisensory integration | [session-07.md](journal/session-07.md) |
+| 08 | Sleep, wakefulness, and changing states of consciousness | [session-08.md](journal/session-08.md) |
+| 09 | Emotion, bodily signals, and interoception | [session-09.md](journal/session-09.md) |
+| 10 | Brain networks, neural correlates, and causal evidence | [session-10.md](journal/session-10.md) |
 
-Sessions 03–06 are prepared lesson notes. Their review questions are intentionally unanswered until the researcher responds.
+Sessions 03–10 are prepared lesson notes. Their review questions are intentionally unanswered until the researcher responds. Sessions 01–02 were studied in conversation.
 
-## Remaining research programme
+## Research programme
 
-### Phase A — Strengthen the foundations
-1. Review Sessions 01–06 and correct misunderstandings.
-2. Study perception beyond vision: hearing, touch, and bodily signals.
-3. Study sleep, wakefulness, and different states of consciousness.
-4. Study emotion and motivation without assuming that outward expression equals felt emotion.
+### Phase A — Foundations and neuroscience
+1. Review Sessions 01–10 and correct misunderstandings.
+2. Study perception across the senses and multisensory integration.
+3. Study attention, memory, metacognition, and self-representation.
+4. Study sleep, wakefulness, and other states of consciousness.
+5. Study emotion, motivation, and interoception.
+6. Understand neural correlates, brain networks, and causal methods.
 
 ### Phase B — Compare theories in depth
-5. Examine Global Neuronal Workspace Theory in detail.
-6. Examine Integrated Information Theory in detail, including criticisms and testability.
-7. Examine Recurrent Processing Theory and Higher-Order Theories.
-8. Examine Predictive Processing and clarify what it does and does not claim.
-9. Compare predictions and identify possible experiments that distinguish theories.
+7. Examine Global Neuronal Workspace Theory (GNWT) in detail.
+8. Examine Integrated Information Theory (IIT), including criticisms and testability.
+9. Examine Recurrent Processing Theory (RPT) and Higher-Order Theories (HOT).
+10. Examine Predictive Processing and clarify what it does and does not claim.
+11. Compare the theories' predictions and identify experiments that could distinguish them.
+12. Review recent adversarial collaborations and what their results do—and do not—show.
 
 ### Phase C — Artificial systems
-10. Review current AI capabilities and their limits.
-11. Study self-models, memory, attention, recurrent processing, and agent architectures.
-12. Separate cognitive performance from evidence that could bear on subjective experience.
+13. Review current AI capabilities and their limits.
+14. Study self-models, memory, attention, recurrent processing, and agent architectures.
+15. Study theoretical indicators proposed for assessing possible AI consciousness.
+16. Separate cognitive performance from evidence that could bear on subjective experience.
 
 ### Phase D — Form a testable research programme
-13. Write a hypothesis with clear operational definitions.
-14. Specify observations that would support it and observations that would weaken it.
-15. Design simple experiments and baseline controls.
-16. Build lightweight models only after the research design is clear.
-17. Publish results honestly, including negative results and limitations.
+17. Write a hypothesis with clear operational definitions.
+18. Specify observations that would support it and observations that would weaken it.
+19. Design simple experiments and baseline controls.
+20. Build lightweight models only after the research design is clear.
+21. Compare models, record limitations, and publish negative as well as positive results.
 
 ## Research vocabulary
 
@@ -66,7 +75,10 @@ Sessions 03–06 are prepared lesson notes. Their review questions are intention
 - **Attention:** selection and prioritisation of information.
 - **Working memory:** information temporarily available for an ongoing task.
 - **Metacognition:** monitoring or evaluating one's own cognitive processes.
+- **Multisensory integration:** combining information from different senses.
+- **Interoception:** sensing and interpreting signals from inside the body.
 - **Neural correlate of consciousness:** brain activity associated with a conscious experience.
+- **Perturbation:** a controlled change used to test how a system responds.
 - **Hypothesis:** a proposed explanation that can be tested.
 - **Control condition:** a comparison condition used to determine what a mechanism contributes.
 
@@ -77,15 +89,21 @@ Journal entries are written in first person, but they must accurately distinguis
 - what the researcher personally answered;
 - what remains unanswered.
 
-Never invent the researcher's personal conclusions or claim that an unanswered exercise was completed.
+Never invent the researcher's personal conclusions or claim that an unanswered exercise was completed. Prepared lesson notes are not evidence that the researcher has completed or mastered those lessons.
 
 ## Important source starting points
 
 - Seth & Bayne (2022), “Theories of consciousness,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/s41583-022-00587-4
 - Cowan et al. (2024), “The Relation Between Attention and Memory,” *Annual Review of Psychology*: https://doi.org/10.1146/annurev-psych-040723-012736
-- Koch et al. (2016), “Neural correlates of consciousness: progress and problems,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/nrn.2016.22
+- Senkowski & Engel (2024), “Multi-timescale neural dynamics for multisensory integration,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/s41583-024-00845-7
+- Tononi, Boly & Cirelli (2024), “Consciousness and sleep,” *Neuron*: https://doi.org/10.1016/j.neuron.2024.04.011
+- Greenwood & Garfinkel (2025), “Interoceptive Mechanisms and Emotional Processing,” *Annual Review of Psychology*: https://doi.org/10.1146/annurev-psych-020924-125202
+- Kronemer, Bandettini & Gonzalez-Castillo (2025), “Sleuthing subjectivity,” *Nature Reviews Neuroscience*: https://doi.org/10.1038/s41583-025-00934-1
 - Cogitate Consortium (2025), “Adversarial testing of global neuronal workspace and integrated information theories of consciousness,” *Nature*: https://www.nature.com/articles/s41586-025-08888-1
+- Butlin et al. (2026), “Identifying indicators of consciousness in AI systems,” *Trends in Cognitive Sciences*: https://doi.org/10.1016/j.tics.2025.10.011
 
----
+## Current status
 
-**Current status:** Six sessions have lesson documentation. Sessions 01–02 were studied in conversation; Sessions 03–06 are prepared for review. No new simulation architecture or code should be implemented until the research phase is reviewed and the researcher explicitly chooses to proceed.
+Ten sessions have lesson documentation. Sessions 01–02 were studied in conversation; Sessions 03–10 are prepared for review. The next step is to work through the prepared lessons, answer their questions, and refine the research understanding.
+
+No new simulation architecture or code should be implemented until the research phase is reviewed and the researcher explicitly chooses to proceed.
