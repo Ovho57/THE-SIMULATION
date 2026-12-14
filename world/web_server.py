@@ -34,7 +34,7 @@ def snapshot():
             "id": settlement.settlement_id, "name": settlement.name,
             "kind": settlement.kind, "x": settlement.x, "y": settlement.y,
             "population": settlement.population,
-            "grain": round(settlement.stock(Resource.GRAIN), 1),
+            "food": round(settlement.stock(Resource.FOOD) if Resource.FOOD in settlement.stores else settlement.stock(Resource.GRAIN), 1),
             "timber": round(settlement.stock(Resource.TIMBER), 1),
         })
     citizens = []
