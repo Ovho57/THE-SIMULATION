@@ -168,18 +168,22 @@ def run_primitive_development(world, world_hour: int, rng) -> list:
                 plot["growth"] = min(5, plot.get("growth", 0) + weather_factor)
                 plot["last_growth_day"] = world.calendar.day
             if plot.get("growth", 0) >= 5:
-                harvest = 5.0 if world.weather != "drought" else 2.5
+                if "harvest_remaining" not in plot:
+                    plot["harvest_remaining"] = 5.0 if world.weather != "drought" else 2.5
+                remaining = plot["harvest_remaining"]
                 before = settlement.stock(Resource.FOOD)
-                after = settlement.change_stock(Resource.FOOD, harvest)
+                after = settlement.change_stock(Resource.FOOD, remaining)
                 accepted = max(0.0, round(after - before, 3))
                 if accepted > 0:
+                    plot["harvest_remaining"] = round(max(0.0, remaining - accepted), 3)
                     events.append(WorldEvent(
                         world_hour, "harvest",
-                        f"{settlement.name} stored {accepted:.1f} of {harvest:.1f} available food from its crop plot.",
+                        f"{settlement.name} stored {accepted:.1f} food; {plot['harvest_remaining']:.1f} remains to be stored.",
                         settlement.settlement_id,
                     ))
-                if accepted >= harvest - 1e-9:
+                if plot["harvest_remaining"] <= 1e-9:
                     plot["growth"] = 0
+                    plot.pop("harvest_remaining", None)
                     plot["planted_day"] = world.calendar.day
                     plot["last_growth_day"] = world.calendar.day
     return events
